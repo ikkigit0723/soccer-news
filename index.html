@@ -315,9 +315,9 @@ function renderScorers(code) {
   var rank = 0, prev = null;
   sc.forEach(function (s, i) {
     if (s.goals !== prev) { rank = i + 1; prev = s.goals; }
-    h += '<tr><td>' + rank + '</td><td class="l">' + esc(s.name) + '</td><td class="tn">' + esc(s.team.ja) + '</td><td class="pts">' + s.goals + '</td><td>' + (s.assists == null ? '-' : s.assists) + '</td></tr>';
+    h += '<tr><td>' + rank + '</td><td class="l">' + esc(s.ja || s.name) + '</td><td class="tn">' + esc(s.team.ja) + '</td><td class="pts">' + s.goals + '</td><td>' + (s.assists == null ? '-' : s.assists) + '</td></tr>';
   });
-  return h + '</table></div><p class="note">選手名は英語表記のままです。</p>';
+  return h + '</table></div><p class="note">選手名は自動翻訳です（日本人選手は辞書で正しい漢字にしています）。</p>';
 }
 
  
