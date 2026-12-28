@@ -8,17 +8,24 @@
 <style>
   * { box-sizing: border-box; border-radius: 0 !important; }
   body { margin: 0; background: #fff; color: #111; font-family: -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; font-size: 15px; line-height: 1.5; }
-  header { background: #0b3d91; color: #fff; padding: 8px 10px; display: flex; align-items: center; gap: 8px; }
+  #top { position: sticky; top: 0; z-index: 10; }
+  header { background: #0b3d91; color: #fff; padding: 8px 10px; display: flex; align-items: center; gap: 8px; border-bottom: 3px solid #111; }
   header h1 { font-size: 18px; margin: 0; font-weight: 800; flex: 1; }
   #updated { font-size: 12px; }
-  #note { display: none; background: #ffd400; color: #111; border-bottom: 3px solid #111; padding: 6px 10px; font-size: 13px; font-weight: 800; }
+  #note { display: none; position: fixed; left: 8px; right: 8px; bottom: 74px; z-index: 40; background: #ffd400; color: #111; border: 3px solid #111; padding: 8px 10px; font-size: 14px; font-weight: 800; }
   #btnRefresh { background: #ffd400; color: #111; border: 2px solid #111; font-weight: 800; font-size: 15px; padding: 6px 12px; cursor: pointer; }
   #btnRefresh:disabled { background: #fff; color: #111; }
-  nav { position: sticky; top: 0; z-index: 5; background: #fff; border-top: 1px solid #111; border-bottom: 3px solid #111; display: grid; grid-template-columns: repeat(4, 1fr); }
-  nav button { background: #fff; color: #111; border: 0; border-right: 1px solid #111; border-bottom: 1px solid #111; padding: 9px 1px; font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap; }
-  @media (min-width: 700px) { nav { grid-template-columns: repeat(7, 1fr); } nav button { font-size: 15px; } }
-  nav button.on { background: #0b3d91; color: #fff; }
-  main { padding: 8px 10px 40px; max-width: 900px; margin: 0 auto; }
+   
+  nav#tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; background: #fff; border-top: 3px solid #111; display: grid; grid-template-columns: repeat(4, 1fr); padding-bottom: env(safe-area-inset-bottom); }
+  nav#tabs button { background: #fff; color: #111; border: 0; border-right: 1px solid #111; padding: 5px 0 6px; font-size: 12px; font-weight: 800; cursor: pointer; display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
+  nav#tabs button:last-child { border-right: 0; }
+  nav#tabs button i { font-style: normal; font-size: 21px; line-height: 1.15; }
+  nav#tabs button.on { background: #0b3d91; color: #fff; }
+   
+  #chips { display: none; overflow-x: auto; background: #fff; border-bottom: 3px solid #111; -webkit-overflow-scrolling: touch; }
+  #chips button { flex: none; background: #fff; color: #111; border: 0; border-right: 1px solid #111; padding: 9px 14px; font-weight: 800; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  #chips button.on { background: #111; color: #fff; }
+  main { padding: 8px 10px 96px; max-width: 900px; margin: 0 auto; }
   h2 { font-size: 17px; font-weight: 800; margin: 22px 0 6px; padding: 4px 0 4px 8px; border-left: 6px solid #0b3d91; border-bottom: 3px solid #111; }
   h3 { font-size: 14px; font-weight: 800; margin: 12px 0 0; padding: 3px 6px; background: #111; color: #fff; }
   .empty { padding: 10px 6px; border: 1px solid #111; }
@@ -60,14 +67,14 @@
   .err b { color: #c40000; }
   #loading { padding: 30px 10px; font-weight: 800; }
   .note { font-size: 12px; margin: 4px 0; }
-  @media (min-width: 700px) { nav { grid-template-columns: repeat(8, 1fr); } }
   .match.go { cursor: pointer; }
   .match.go:hover { background: #f2f2f2; }
   .more { display: inline-block; border: 2px solid #0b3d91; color: #0b3d91; font-weight: 800; padding: 1px 6px; font-size: 12px; }
    
   #detail { display: none; position: fixed; inset: 0; z-index: 20; background: #fff; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   #detail .bar { position: sticky; top: 0; background: #0b3d91; color: #fff; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 3px solid #111; z-index: 2; }
-  #detail .bar b { flex: 1; font-size: 15px; }
+  #detail .bar b { flex: 1; font-size: 15px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #detail .bar .close { padding: 6px 10px; }
   .close { background: #ffd400; color: #111; border: 2px solid #111; font-weight: 800; font-size: 15px; padding: 6px 12px; cursor: pointer; }
   .dbody { max-width: 900px; margin: 0 auto; padding: 8px 10px 40px; }
   .sb { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 12px 0; border-bottom: 3px solid #111; text-align: center; }
@@ -108,22 +115,84 @@
   .stt td { padding: 5px 4px; }
   .stt td.c { font-weight: 700; }
   .stt td.big { font-weight: 800; background: #0b3d91; color: #fff; }
+   
+  .go { cursor: pointer; }
+  .tlink { cursor: pointer; }
+  .tlink:hover span { text-decoration: underline; }
+  td.tn.go:hover { text-decoration: underline; }
+  .favbtn { background: #fff; color: #111; border: 2px solid #111; font-weight: 800; font-size: 14px; padding: 6px 8px; cursor: pointer; white-space: nowrap; }
+  .favbtn.on { background: #ffd400; }
+  .hero { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 3px solid #111; }
+  .hero img { width: 64px; height: 64px; object-fit: contain; flex: none; }
+  .hero .nm { font-size: 22px; font-weight: 800; line-height: 1.25; }
+  .hero .sub { font-size: 13px; }
+  .grid { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 2px solid #111; }
+  .grid > div { padding: 8px 2px; text-align: center; border-right: 1px solid #111; }
+  .grid > div:last-child { border-right: 0; }
+  .grid b { display: block; font-size: 21px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .grid b small { font-size: 13px; }
+  .grid span { display: block; font-size: 11px; font-weight: 700; }
+  .form { display: flex; gap: 4px; }
+  .fm { display: inline-block; min-width: 28px; text-align: center; font-weight: 800; border: 2px solid #111; padding: 1px 2px; font-size: 14px; }
+  .fm.w { background: #0a7d32; color: #fff; border-color: #0a7d32; }
+  .fm.d { background: #ffd400; color: #111; }
+  .fm.l { background: #c40000; color: #fff; border-color: #c40000; }
+  .leaders { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ld { border: 2px solid #111; }
+  .ld .lh { background: #111; color: #fff; font-weight: 800; padding: 4px 8px; }
+  .ld .pl.top b { font-size: 16px; }
+  .ld .pl { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; }
+  .ld .pl .r { float: none; white-space: nowrap; }
+  .pl .r, .crd .r { float: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .pl.go:hover, .trow.go:hover, .crd.go:hover, .fav.go:hover { background: #f2f2f2; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  @media (min-width: 700px) { .cards { grid-template-columns: 1fr 1fr 1fr; } }
+  .crd { border: 2px solid #111; padding: 6px 8px; margin-bottom: 6px; }
+  .cards .crd { margin-bottom: 0; }
+  .crd .ct { font-weight: 800; font-size: 13px; border-bottom: 1px solid #111; margin-bottom: 3px; }
+  .crd .big { font-size: 20px; font-weight: 800; }
+  .crd .cs { font-size: 12px; }
+  .tag.in { background: #0a7d32; color: #fff; border-color: #0a7d32; }
+  .trow { display: grid; grid-template-columns: 92px 1fr auto; gap: 6px; align-items: center; padding: 7px 4px; border-bottom: 1px solid #555; }
+  .trow .d { font-size: 13px; font-weight: 700; line-height: 1.25; }
+  .trow .d small, .trow .o b { display: block; }
+  .trow .d small { font-weight: 400; font-size: 11px; }
+  .trow .o { font-size: 11px; }
+  .trow .o b { font-size: 15px; }
+  .trow .s { text-align: right; white-space: nowrap; }
+  .trow .s b { font-size: 17px; margin-left: 4px; font-variant-numeric: tabular-nums; }
+  .trow .s small { display: block; font-size: 11px; }
+  details summary { cursor: pointer; font-weight: 800; padding: 8px 4px; border-bottom: 1px solid #555; color: #0b3d91; }
+  .favs { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  @media (min-width: 600px) { .favs { grid-template-columns: 1fr 1fr; } }
+  .fav { display: flex; gap: 10px; align-items: center; border: 2px solid #111; border-left: 8px solid #0b3d91; padding: 8px; }
+  .fav img { width: 36px; height: 36px; object-fit: contain; flex: none; }
+  .fav b { display: block; font-size: 16px; }
+  .fav small { display: block; font-size: 12px; }
+  .morebox { margin: 8px 0; }
+  .btn { width: 100%; background: #fff; color: #0b3d91; border: 2px solid #0b3d91; font-weight: 800; font-size: 14px; padding: 9px; cursor: pointer; }
 </style>
 </head>
 <body>
+<div id="top">
 <header>
   <h1>サッカーニュース</h1>
   <span id="updated"></span>
   <button id="btnRefresh" onclick="refresh()">更新</button>
 </header>
-<div id="note"></div>
-<nav id="tabs"></nav>
+<div id="chips"></div>
+</div>
 <main id="main"><div id="loading">読み込み中…</div></main>
-<div id="detail"><div class="bar"><b id="dtitle">試合の詳細</b><button class="close" onclick="closeDetail()">✕ 閉じる</button></div><div class="dbody" id="dbody"></div></div>
+<nav id="tabs"></nav>
+<div id="note"></div>
+<div id="detail"><div class="bar"><button class="close" id="dback" onclick="back()">‹ 閉じる</button><b id="dtitle">試合の詳細</b><button id="dfav" class="favbtn" style="display:none"></button></div><div class="dbody" id="dbody"></div></div>
 
 <script>
 var D = null;
-var TAB = localStorage.getItem('tab') || 'PL';
+var TAB = localStorage.getItem('tab') || 'HOME';
+var LG = localStorage.getItem('lg') || 'PL';
+if (['PL', 'PD', 'SA', 'BL1', 'FL1', 'CL'].indexOf(TAB) >= 0) { LG = TAB; TAB = 'LG'; }
+if (['HOME', 'LG', 'NAT', 'NEWS'].indexOf(TAB) < 0) TAB = 'HOME';
 var NEWSTAB = localStorage.getItem('newstab') || 'transfer';
 var STAGE = { LEAGUE_STAGE: 'リーグフェーズ', PLAYOFFS: 'プレーオフ', LAST_16: 'ラウンド16', QUARTER_FINALS: '準々決勝', SEMI_FINALS: '準決勝', FINAL: '決勝', REGULAR_SEASON: '' };
 var NEWS_TABS = [['transfer', '移籍（確定）'], ['japanese', '日本人選手'], ['injury', 'ケガ・出場停止'], ['other', 'その他の話題']];
@@ -200,15 +269,21 @@ function refresh() {
 }
 
 function setTab(t) { TAB = t; localStorage.setItem('tab', t); render(); window.scrollTo(0, 0); }
+function setLg(c) { LG = c; TAB = 'LG'; localStorage.setItem('lg', c); localStorage.setItem('tab', 'LG'); render(); window.scrollTo(0, 0); }
 function setNewsTab(t) { NEWSTAB = t; localStorage.setItem('newstab', t); render(); }
 
 function render() {
   document.getElementById('updated').textContent = D.updatedAt ? '最終更新 ' + dayLabel(D.updatedAt) + ' ' + hm(D.updatedAt) : 'まだ更新されていません';
-  var tabs = D.comps.map(function (c) { return [c.code, c.name]; }).concat([['NAT', '代表戦'], ['NEWS', 'ニュース']]);
+  var tabs = [['HOME', '⌂', 'ホーム'], ['LG', '▦', 'リーグ'], ['NAT', '◎', '代表戦'], ['NEWS', '≡', 'ニュース']];
   document.getElementById('tabs').innerHTML = tabs.map(function (t) {
-    return '<button class="' + (t[0] === TAB ? 'on' : '') + '" onclick="setTab(\'' + t[0] + '\')">' + esc(t[1]) + '</button>';
+    return '<button class="' + (t[0] === TAB ? 'on' : '') + '" onclick="setTab(\'' + t[0] + '\')"><i>' + t[1] + '</i>' + esc(t[2]) + '</button>';
   }).join('');
-  var html = TAB === 'NEWS' ? renderNews() : TAB === 'NAT' ? renderNational() : renderComp(TAB);
+  var chips = document.getElementById('chips');
+  if (TAB === 'LG') {
+    chips.style.display = 'flex';
+    chips.innerHTML = D.comps.map(function (c) { return '<button class="' + (c.code === LG ? 'on' : '') + '" onclick="setLg(\'' + c.code + '\')">' + esc(c.name) + '</button>'; }).join('');
+  } else chips.style.display = 'none';
+  var html = TAB === 'HOME' ? renderHome() : TAB === 'NEWS' ? renderNews() : TAB === 'NAT' ? renderNational() : renderComp(LG);
   if (D.errors && D.errors.length) {
     html += '<div class="err"><b>うまく取れなかったもの</b><br>' + D.errors.map(esc).join('<br>') + '</div>';
   }
@@ -229,6 +304,7 @@ function renderComp(code) {
 
   var h = '<h2>' + esc(comp.full) + '　結果</h2>';
   h += played.length ? groupByDay(played, matchRow, true) : '<div class="empty">この1週間の試合はありません。</div>';
+  h += pastHtml(code, played.map(function (m) { return m.id; }));
   h += '<h2>次の試合（日本時間）</h2>' + laterNote;
   h += next.length ? groupByDay(next, matchRow, false) : '<div class="empty">予定が見つかりません。</div>';
   h += renderStandings(code);
@@ -251,7 +327,7 @@ function groupByDay(list, fn, desc) {
 
 function crest(t) { return t.crest ? '<img class="crest" src="' + esc(t.crest) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : ''; }
 
-function matchRow(m) {
+function matchRow(m, withComp) {
   var fin = m.status === 'FINISHED';
   var live = m.status === 'IN_PLAY' || m.status === 'PAUSED';
   var hasScore = (fin || live) && m.sh != null;
@@ -268,6 +344,7 @@ function matchRow(m) {
   if (live) meta.push('<span class="tag live">試合中' + (m.status === 'PAUSED' ? '（ハーフタイム）' : '') + '</span>');
   if (m.status === 'POSTPONED') meta.push('<span class="tag post">延期</span>');
   if (hasScore) meta.push('<span>' + hm(m.utc) + ' キックオフ</span>');
+  if (withComp && LG_NAME[m.comp]) meta.unshift('<span class="tag trb">' + LG_NAME[m.comp] + '</span>');
   if (m.note) meta.push('<span class="tag">' + esc(m.note) + '</span>');
   if (m.stage && STAGE[m.stage] !== '') meta.push('<span class="tag">' + esc(STAGE[m.stage] || m.stage) + '</span>');
   else if (m.matchday) meta.push('<span>第' + m.matchday + '節</span>');
@@ -282,10 +359,12 @@ function matchRow(m) {
     click = m.lg ? ' go" onclick="openDetail(\'nat\',\'' + esc(m.lg) + '\',\'' + esc(m.id) + '\')'
       : ' go" onclick="openDetail(\'lg\',\'' + esc(m.id) + '\')';
   }
+  
+  var tl = function (t) { return !m.lg && t.id ? ' tlink" onclick="event.stopPropagation();openTeamFd(' + Number(t.id) + ',\'' + esc(m.comp) + '\')' : ''; };
   return '<div class="match' + click + '">' +
-    '<div class="tm h' + (hw ? ' win' : '') + '"><span>' + esc(m.home.ja) + '</span>' + crest(m.home) + '</div>' +
+    '<div class="tm h' + (hw ? ' win' : '') + tl(m.home) + '"><span>' + esc(m.home.ja) + '</span>' + crest(m.home) + '</div>' +
     '<div class="score">' + score + '</div>' +
-    '<div class="tm' + (aw ? ' win' : '') + '">' + crest(m.away) + '<span>' + esc(m.away.ja) + '</span></div>' +
+    '<div class="tm' + (aw ? ' win' : '') + tl(m.away) + '">' + crest(m.away) + '<span>' + esc(m.away.ja) + '</span></div>' +
     '<div class="meta">' + meta.join('') + '</div></div>';
 }
 
@@ -299,11 +378,12 @@ function renderStandings(code) {
     if (label.trim() && st.length > 1) h += '<h3>' + esc(label) + '</h3>';
     h += '<div class="scroll"><table><tr><th>順位</th><th>チーム</th><th>試合</th><th>勝</th><th>分</th><th>敗</th><th class="hs">得点</th><th class="hs">失点</th><th>得失差</th><th>勝点</th></tr>';
     g.table.forEach(function (r) {
-      h += '<tr><td><b>' + r.pos + '</b></td><td class="tn">' + crest(r.team) + esc(r.team.ja) + '</td><td>' + r.p + '</td><td>' + r.w + '</td><td>' + r.d + '</td><td>' + r.l +
+      h += '<tr><td><b>' + r.pos + '</b></td><td class="tn go" onclick="openTeamFd(' + Number(r.team.id) + ',\'' + code + '\')">' + crest(r.team) + esc(r.team.ja) + '</td><td>' + r.p + '</td><td>' + r.w + '</td><td>' + r.d + '</td><td>' + r.l +
         '</td><td class="hs">' + r.gf + '</td><td class="hs">' + r.ga + '</td><td>' + (r.gd > 0 ? '+' : '') + r.gd + '</td><td class="pts">' + r.pts + '</td></tr>';
     });
     h += '</table></div>';
   });
+  h += '<p class="note">チーム名を押すと、そのチームのページ（選手・成績）が開きます。</p>';
   if (code === 'CL') h += '<p class="note">リーグフェーズ：1〜8位はラウンド16へ、9〜24位はプレーオフへ、25位以下は敗退。</p>';
   return h;
 }
@@ -315,7 +395,7 @@ function renderScorers(code) {
   var rank = 0, prev = null;
   sc.forEach(function (s, i) {
     if (s.goals !== prev) { rank = i + 1; prev = s.goals; }
-    h += '<tr><td>' + rank + '</td><td class="l">' + esc(s.ja || s.name) + '</td><td class="tn">' + esc(s.team.ja) + '</td><td class="pts">' + s.goals + '</td><td>' + (s.assists == null ? '-' : s.assists) + '</td></tr>';
+    h += '<tr><td>' + rank + '</td><td class="l">' + esc(s.ja || s.name) + '</td><td class="tn go" onclick="openTeamFd(' + Number(s.team.id) + ',\'' + code + '\')">' + esc(s.team.ja) + '</td><td class="pts">' + s.goals + '</td><td>' + (s.assists == null ? '-' : s.assists) + '</td></tr>';
   });
   return h + '</table></div><p class="note">選手名は自動翻訳です（日本人選手は辞書で正しい漢字にしています）。</p>';
 }
@@ -356,12 +436,13 @@ var COUNTRY_JA = {
 };
 
 var EC = {}; 
-function espnGet(path, ttlMin) {
-  var hit = EC[path];
+function espnAbs(url, ttlMin) {
+  var hit = EC[url];
   if (hit && Date.now() - hit.t < (ttlMin || 5) * 60000) return Promise.resolve(hit.v);
-  return fetch(ESPN + path).then(function (r) { if (!r.ok) throw new Error('ESPN ' + r.status); return r.json(); })
-    .then(function (v) { EC[path] = { t: Date.now(), v: v }; return v; });
+  return fetch(url).then(function (r) { if (!r.ok) throw new Error('ESPN ' + r.status); return r.json(); })
+    .then(function (v) { EC[url] = { t: Date.now(), v: v }; return v; });
 }
+function espnGet(path, ttlMin) { return espnAbs(ESPN + path, ttlMin); }
 function etDay(t) {
   var p = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
   return p.replace(/\D/g, '');
@@ -522,29 +603,26 @@ function findEspnEvent(m) {
   return tryDay(0);
 }
 
-function openDetail(kind, a, b) {
-  var box = document.getElementById('detail');
-  document.getElementById('dbody').innerHTML = '<div id="loading">読み込み中…</div>';
-  document.getElementById('dtitle').textContent = '試合の詳細';
-  box.style.display = 'block'; box.scrollTop = 0;
-  document.body.style.overflow = 'hidden';
+function openDetail(kind, a, b) { pushView({ k: 'match', kind: kind, a: a, b: b }); }
+function loadMatch(v, put, live) {
   var m = null, ref;
-  if (kind === 'nat') ref = Promise.resolve({ lg: a, id: b });
-  else { m = D.matches.filter(function (x) { return String(x.id) === String(a); })[0]; ref = findEspnEvent(m); }
-  ref.then(function (r) { return espnGet(r.lg + '/summary?event=' + r.id, 1); }).then(function (d) {
-    var x = buildDetail(d, m);
-    var show = function () { if (box.style.display === 'block') document.getElementById('dbody').innerHTML = renderDetail(x); };
+  if (v.kind === 'nat') ref = Promise.resolve({ lg: v.a, id: v.b });
+  else {
+    m = findMatch(v.a);
+    if (!m) return Promise.reject(new Error('この試合が見つかりません'));
+    ref = findEspnEvent(m);
+  }
+  return ref.then(function (r) { return espnGet(r.lg + '/summary?event=' + r.id, 1).then(function (d) { return [r, d]; }); }).then(function (rd) {
+    var x = buildDetail(rd[1], m);
+    x.lg = rd[0].lg;
+    var show = function () { if (live()) put(renderDetail(x)); };
     var names = [x.home.en, x.away.en];
     x.events.forEach(function (e) { names = names.concat(e.p); });
     Object.keys(x.sides).forEach(function (sd) { x.sides[sd].players.forEach(function (p) { names.push(p.n); }); });
     show();
     translate(names, show);
-  }).catch(function (e) {
-    document.getElementById('dbody').innerHTML = '<div class="err"><b>詳細を読み込めませんでした：</b>' + esc(e.message) + '</div>' +
-      '<p style="text-align:center;margin-top:16px"><button class="close" onclick="closeDetail()">✕ 閉じる</button></p>';
   });
 }
-function closeDetail() { document.getElementById('detail').style.display = 'none'; document.body.style.overflow = ''; }
 
 function lineOf(abbr) {
   var a = String(abbr || '').toUpperCase();
@@ -558,7 +636,7 @@ function buildDetail(d, m) {
   var comp = d.header.competitions[0], cs = comp.competitors, sideOf = {};
   var team = function (c, fd) {
     sideOf[c.team.id] = c.homeAway; sideOf[c.team.displayName] = c.homeAway;
-    return { en: c.team.displayName, fdja: fd ? fd.ja : '', logo: (fd && fd.crest) || logoOf(c.team), score: c.score, so: c.shootoutScore != null ? c.shootoutScore : null };
+    return { eid: c.team.id, en: c.team.displayName, fdja: fd ? fd.ja : '', logo: (fd && fd.crest) || logoOf(c.team), score: c.score, so: c.shootoutScore != null ? c.shootoutScore : null };
   };
   var home = team(cs.filter(function (c) { return c.homeAway === 'home'; })[0], m && m.home);
   var away = team(cs.filter(function (c) { return c.homeAway === 'away'; })[0], m && m.away);
@@ -582,7 +660,7 @@ function buildDetail(d, m) {
   var sides = {};
   (d.rosters || []).forEach(function (r) {
     sides[r.homeAway] = { formation: r.formation || '', players: (r.roster || []).map(function (p) {
-      return { n: p.athlete.displayName, j: p.jersey || '', st: !!p.starter, line: p.starter ? lineOf(p.position && p.position.abbreviation) : 'SUB' };
+      return { id: p.athlete.id, n: p.athlete.displayName, j: p.jersey || '', st: !!p.starter, line: p.starter ? lineOf(p.position && p.position.abbreviation) : 'SUB' };
     }) };
   });
   var mark = function (side, name, f) { var t = sides[side]; if (!t) return; var p = t.players.filter(function (x) { return x.n === name; })[0]; if (p) f(p); };
@@ -612,10 +690,13 @@ function renderDetail(x) {
   var H = x.home, A = x.away;
   var hn = H.fdja || ja(H.en), an = A.fdja || ja(A.en);
   var img = function (u) { return u ? '<img src="' + esc(u) + '" alt="" onerror="this.style.display=\'none\'">' : ''; };
-  var h = '<div class="sb"><div>' + img(H.logo) + '<div class="nm">' + esc(hn) + '</div></div>' +
+  var club = !NATIONAL.some(function (c) { return c.slug === x.lg; });
+  var tg = function (T) { return club && T.eid ? ' class="go" onclick="openTeamEspn(\'' + esc(x.lg) + '\',\'' + esc(T.eid) + '\')"' : ''; };
+  var h = '<div class="sb"><div' + tg(H) + '>' + img(H.logo) + '<div class="nm">' + esc(hn) + '</div></div>' +
     '<div class="sc">' + esc(H.score) + ' - ' + esc(A.score) + (H.so != null ? '<small>PK ' + esc(H.so) + '-' + esc(A.so) + '</small>' : '') +
     '<small>' + (x.done ? '試合終了' : x.state === 'in' ? '試合中 ' + esc(x.detail) : esc(x.detail)) + '</small></div>' +
-    '<div>' + img(A.logo) + '<div class="nm">' + esc(an) + '</div></div></div>';
+    '<div' + tg(A) + '>' + img(A.logo) + '<div class="nm">' + esc(an) + '</div></div></div>';
+  if (club) h += '<p class="note">チーム名・エンブレムを押すとチームのページ、選手名を押すと選手のページが開きます。</p>';
   h += '<div class="dinfo">' + dayLabel(x.date) + ' ' + hm(x.date) + ' キックオフ（日本時間）' + (x.venue ? '　会場：' + esc(x.venue) : '') + (x.att ? '　観客 ' + Number(x.att).toLocaleString() + '人' : '') + '</div>';
   document.getElementById('dtitle').textContent = hn + ' 対 ' + an;
 
@@ -683,7 +764,646 @@ function plRow(p) {
   if (p.rc) ev.push('<span class="k r">退場 ' + esc(p.rc) + '</span>');
   if (p.inMin) ev.push('<span class="k in">↑ ' + esc(p.inMin) + ' 出場</span>' + (p.forN ? '<span class="ast">（' + esc(ja(p.forN)) + 'と交代）</span>' : ''));
   if (p.outMin) ev.push('<span class="k out">↓ ' + esc(p.outMin) + ' 交代</span>');
-  return '<div class="pl' + (!p.st && !p.inMin ? ' unused' : '') + '"><span class="no">' + esc(p.j) + '</span><b>' + esc(ja(p.n)) + '</b>' + (ev.length ? '<div class="ev">' + ev.join(' ') + '</div>' : '') + '</div>';
+  return '<div class="pl' + (!p.st && !p.inMin ? ' unused' : '') + (p.id ? ' go" onclick="openPlayer(\'' + esc(p.id) + '\')' : '') + '"><span class="no">' + esc(p.j) + '</span><b>' + esc(ja(p.n)) + '</b>' + (ev.length ? '<div class="ev">' + ev.join(' ') + '</div>' : '') + '</div>';
+}
+
+ 
+
+var STACK = [], VTOK = 0, SKIP_POP = false;
+function pushView(v) {
+  STACK.push(v);
+  if (!GAS) try { history.pushState({ v: STACK.length }, ''); } catch (e) { }
+  showView();
+}
+function back() {
+  if (!GAS && STACK.length) { history.back(); return; }
+  popView();
+}
+function popView() {
+  STACK.pop();
+  if (STACK.length) showView();
+  else { document.getElementById('detail').style.display = 'none'; document.body.style.overflow = ''; if (TAB === 'HOME') render(); }
+}
+function closeDetail() {
+  var n = STACK.length;
+  STACK = [];
+  document.getElementById('detail').style.display = 'none'; document.body.style.overflow = '';
+  if (!GAS && n) { SKIP_POP = true; history.go(-n); }
+  if (TAB === 'HOME') render();
+}
+window.addEventListener('popstate', function () {
+  if (SKIP_POP) { SKIP_POP = false; return; }
+  if (STACK.length) popView();
+});
+function showView() {
+  var v = STACK[STACK.length - 1], box = document.getElementById('detail');
+  var tok = ++VTOK;
+  box.style.display = 'block'; box.scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+  document.getElementById('dback').textContent = STACK.length > 1 ? '‹ 戻る' : '‹ 閉じる';
+  document.getElementById('dfav').style.display = 'none';
+  document.getElementById('dtitle').textContent = v.k === 'team' ? 'チーム' : v.k === 'player' ? '選手' : '試合の詳細';
+  document.getElementById('dbody').innerHTML = '<div id="loading">読み込み中…</div>';
+  var put = function (html) { if (tok === VTOK) document.getElementById('dbody').innerHTML = html; };
+  var fail = function (e) {
+    put('<div class="err"><b>読み込めませんでした：</b>' + esc(e && e.message || e) + '</div><p style="text-align:center;margin-top:16px"><button class="close" onclick="back()">‹ 戻る</button></p>');
+  };
+  var live = function () { return tok === VTOK; };
+  if (v.k === 'match') loadMatch(v, put, live).catch(fail);
+  else if (v.k === 'team') loadTeam(v, put, live).catch(fail);
+  else loadPlayer(v, put, live).catch(fail);
+}
+function setFavBtn(on, fn) {
+  var b = document.getElementById('dfav');
+  b.style.display = ''; b.className = 'favbtn' + (on ? ' on' : '');
+  b.textContent = on ? '★ お気に入り' : '☆ お気に入り';
+  b.onclick = fn;
+}
+
+ 
+
+function favs() {
+  var f; try { f = JSON.parse(localStorage.getItem('fav') || '{}'); } catch (e) { f = {}; }
+  f.teams = f.teams || []; f.players = f.players || [];
+  return f;
+}
+function saveFavs(f) { try { localStorage.setItem('fav', JSON.stringify(f)); } catch (e) { } }
+function favTeamIdx(f, eid) { for (var i = 0; i < f.teams.length; i++) if (String(f.teams[i].eid) === String(eid)) return i; return -1; }
+function favPlIdx(f, id) { for (var i = 0; i < f.players.length; i++) if (String(f.players[i].id) === String(id)) return i; return -1; }
+function toggleFavTeam(t) {
+  var f = favs(), i = favTeamIdx(f, t.eid);
+  if (i >= 0) f.teams.splice(i, 1); else f.teams.push(t);
+  saveFavs(f);
+  return i < 0;
+}
+function toggleFavPlayer(p) {
+  var f = favs(), i = favPlIdx(f, p.id);
+  if (i >= 0) f.players.splice(i, 1); else f.players.push(p);
+  saveFavs(f);
+  return i < 0;
+}
+
+ 
+
+var FDT = null;
+function fdTeams() {
+  if (FDT && FDT.d === D) return FDT.m;
+  var m = {};
+  var add = function (t) { if (t && t.id && !m[t.id]) m[t.id] = t; };
+  Object.keys(D.standings || {}).forEach(function (c) { (D.standings[c] || []).forEach(function (g) { g.table.forEach(function (r) { add(r.team); }); }); });
+  (D.matches || []).forEach(function (x) { add(x.home); add(x.away); });
+  Object.keys(D.pteams || {}).forEach(function (id) { var t = D.pteams[id]; add({ id: Number(id), ja: t.ja, en: t.en, full: t.full, crest: t.crest }); });
+  FDT = { d: D, m: m };
+  return m;
+}
+function teamScore(a, fd) { return Math.max(nameScore(a, fd.en), fd.full ? nameScore(a, fd.full) : 0); }
+
+function fdTeamFor(en) {
+  var m = fdTeams(), best = null, bs = 0;
+  Object.keys(m).forEach(function (id) { var s = teamScore(en, m[id]); if (s > bs) { bs = s; best = m[id]; } });
+  return bs >= 2 ? best : null;
+}
+
+function domesticComp(fid) {
+  var hit = null;
+  ['PL', 'PD', 'SA', 'BL1', 'FL1'].forEach(function (c) {
+    (D.standings && D.standings[c] || []).forEach(function (g) { g.table.forEach(function (r) { if (r.team.id === fid) hit = c; }); });
+  });
+  return hit;
+}
+function standRows(fid) {
+  var out = [];
+  D.comps.forEach(function (c) {
+    (D.standings && D.standings[c.code] || []).forEach(function (g) {
+      g.table.forEach(function (r) { if (r.team.id === fid) out.push({ comp: c, g: g, r: r, n: g.table.length }); });
+    });
+  });
+  return out;
+}
+var EIDS = {};
+try { EIDS = JSON.parse(localStorage.getItem('eids') || '{}'); } catch (e) { EIDS = {}; }
+
+function openTeamFd(fid, comp) {
+  var t = fdTeams()[fid];
+  if (!t) return;
+  pushView({ k: 'team', fid: fid, comp: comp, fd: t });
+}
+function openTeamEspn(lg, eid) {
+  pushView({ k: 'team', lg: lg, eid: eid });
+}
+function openPlayer(id) { if (id) pushView({ k: 'player', id: id }); }
+
+function resolveTeam(v) {
+  
+  if (v.eid && !v.fd && !v.named) {
+    return espnGet(v.lg + '/teams/' + v.eid + '/roster', 60).then(function (d) { v.named = true; v.en = d.team.displayName; return resolveTeam(v); });
+  }
+  if (!v.fd && v.en) v.fd = fdTeamFor(v.en);
+  if (v.fd && !v.fid) v.fid = v.fd.id;
+  var dom = v.fid ? domesticComp(v.fid) : null;
+  if (dom) v.lg = ESPN_LG[dom];
+  if (!v.lg) v.lg = ESPN_LG[v.comp] || 'eng.1';
+  if (v.eid) return Promise.resolve(v);
+  var c = EIDS[v.fid];
+  if (c) { v.eid = c; return Promise.resolve(v); }
+  var tryLg = function (lgs) {
+    if (!lgs.length) return Promise.reject(new Error('ESPN にこのチームが見つかりませんでした'));
+    return espnAbs(STAND + lgs[0] + '/standings', 720).then(function (d) {
+      var best = null, bs = 0;
+      standEntries(d).forEach(function (x) {
+        var t = x.team, s = 0;
+        [t.displayName, t.shortDisplayName, t.location, t.name].forEach(function (n) { s = Math.max(s, teamScore(n, v.fd)); });
+        if (t.abbreviation && v.fd.en && t.abbreviation.toLowerCase() === String(v.fd.en).toLowerCase()) s = Math.max(s, 3);
+        if (s > bs) { bs = s; best = t; }
+      });
+      if (bs < 2) return tryLg(lgs.slice(1));
+      v.eid = best.id; v.lg = lgs[0];
+      EIDS[v.fid] = best.id;
+      try { localStorage.setItem('eids', JSON.stringify(EIDS)); } catch (e) { }
+      return v;
+    });
+  };
+  var lgs = [v.lg];
+  if (v.lg !== 'uefa.champions') lgs.push('uefa.champions');
+  return tryLg(lgs);
+}
+
+ 
+
+
+var STAND = 'https://site.api.espn.com/apis/v2/sports/soccer/';
+function standEntries(d) {
+  var out = [];
+  ((d && d.children) || [d && { standings: d.standings }]).forEach(function (c) { ((c && c.standings && c.standings.entries) || []).forEach(function (e) { out.push(e); }); });
+  return out;
+}
+
+var CUP_JA = {
+  'eng.1': 'プレミアリーグ', 'eng.fa': 'FAカップ', 'eng.league_cup': 'カラバオ杯', 'eng.charity': 'コミュニティ・シールド',
+  'esp.1': 'ラ・リーガ', 'esp.copa_del_rey': 'コパ・デル・レイ', 'esp.super_cup': 'スーペルコパ',
+  'ita.1': 'セリエA', 'ita.coppa_italia': 'コッパ・イタリア', 'ita.super_cup': 'スーペルコッパ',
+  'ger.1': 'ブンデスリーガ', 'ger.dfb_pokal': 'DFBポカール', 'ger.super_cup': 'DFLスーパーカップ',
+  'fra.1': 'リーグ・アン', 'fra.coupe_de_france': 'クープ・ドゥ・フランス', 'fra.super_cup': 'トロフェ・デ・シャンピオン',
+  'uefa.champions': 'チャンピオンズリーグ', 'uefa.europa': 'ヨーロッパリーグ', 'uefa.europa.conf': 'カンファレンスリーグ',
+  'uefa.super_cup': 'UEFAスーパーカップ', 'fifa.cwc': 'クラブワールドカップ',
+  'eng.2': 'イングランド2部', 'esp.2': 'スペイン2部', 'ita.2': 'セリエB', 'ger.2': 'ドイツ2部', 'fra.2': 'フランス2部',
+  'ned.1': 'オランダ1部', 'por.1': 'ポルトガル1部', 'bel.1': 'ベルギー1部', 'sco.1': 'スコットランド1部', 'tur.1': 'トルコ1部',
+  'aut.1': 'オーストリア1部', 'sui.1': 'スイス1部', 'den.1': 'デンマーク1部', 'nor.1': 'ノルウェー1部', 'swe.1': 'スウェーデン1部',
+  'gre.1': 'ギリシャ1部', 'rus.1': 'ロシア1部', 'ukr.1': 'ウクライナ1部', 'bra.1': 'ブラジル1部', 'arg.1': 'アルゼンチン1部',
+  'mex.1': 'メキシコ1部', 'usa.1': 'MLS（アメリカ）', 'jpn.1': 'J1リーグ', 'ksa.1': 'サウジアラビア1部', 'chn.1': '中国1部', 'kor.1': 'Kリーグ1'
+};
+function slugJa(slug, name) {
+  if (CUP_JA[slug]) return CUP_JA[slug];
+  var base = String(slug || '').replace(/_qual$/, '');
+  if (base !== slug && CUP_JA[base]) return CUP_JA[base] + '予選';
+  return ja(name || slug);
+}
+function cupName(lg) { return slugJa(lg.slug, lg.name || lg.abbreviation); }
+function isFriendly(lg) { return /friendly/i.test((lg && (lg.slug + ' ' + lg.name)) || ''); }
+function scoreOf(c) { var s = c.score; if (s && typeof s === 'object') s = s.displayValue != null ? s.displayValue : s.value; return s == null || s === '' ? null : Number(s); }
+function schedRows(d, eid) {
+  return ((d && d.events) || []).map(function (e) {
+    var c = e.competitions[0], cs = c.competitors;
+    var me = cs.filter(function (x) { return String(x.team.id) === String(eid); })[0], op = cs.filter(function (x) { return String(x.team.id) !== String(eid); })[0];
+    if (!me || !op) return null;
+    var st = c.status && c.status.type || {}, done = !!st.completed, a = scoreOf(me), b = scoreOf(op);
+    var r = !done || a == null ? '' : a > b ? 'w' : a < b ? 'l' : 'd';
+    if (r && me.shootoutScore != null && a === b) r = Number(me.shootoutScore) > Number(op.shootoutScore) ? 'w' : 'l';
+    return { id: e.id, date: e.date, lg: e.league || {}, home: me.homeAway === 'home', op: op.team, a: a, b: b, done: done, r: r, so: me.shootoutScore != null ? me.shootoutScore + '-' + op.shootoutScore : '' };
+  }).filter(function (x) { return x && !isFriendly(x.lg); });
+}
+var RJ = { w: '勝', d: '分', l: '敗' };
+function teamNameJa(t) { var f = fdTeamFor(t.displayName); return f ? f.ja : ja(t.displayName); }
+
+function loadTeam(v, put, live) {
+  return resolveTeam(v).then(function (v) {
+    var lg = v.lg, eid = v.eid;
+    return Promise.all([
+      espnAbs(STAND + lg + '/standings', 30).catch(function () { return null; }),
+      espnGet(lg + '/teams/' + eid + '/roster', 60),
+      espnGet('all/teams/' + eid + '/schedule?fixture=false', 30).catch(function () { return null; }),
+      espnGet('all/teams/' + eid + '/schedule?fixture=true', 30).catch(function () { return null; })
+    ]).then(function (r) {
+      var R = r[1], T = R.team || {}, res = schedRows(r[2], eid), fix = schedRows(r[3], eid).filter(function (x) { return !x.done; });
+      res = res.filter(function (x) { return x.done; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+      fix.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      var year = R.season && R.season.year;
+      var prevP = year ? espnAbs('https://site.api.espn.com/apis/v2/sports/soccer/' + lg + '/standings?season=' + (year - 1), 720).catch(function () { return null; }) : Promise.resolve(null);
+      return prevP.then(function (prev) {
+        var x = { v: v, T: T, R: R, res: res, fix: fix, prev: prev, cur: r[0] };
+        var names = [T.displayName];
+        (R.athletes || []).forEach(function (a) { names.push(a.displayName); });
+        res.concat(fix).forEach(function (m) { names.push(m.op.displayName); if (!CUP_JA[m.lg.slug]) names.push(m.lg.name); });
+        var show = function () { if (live()) { put(renderTeam(x)); teamFavBtn(x); } };
+        show();
+        translate(names, show);
+      });
+    });
+  });
+}
+function teamFavBtn(x) {
+  var v = x.v, f = favs();
+  setFavBtn(favTeamIdx(f, v.eid) >= 0, function () {
+    var on = toggleFavTeam({ eid: v.eid, lg: v.lg, fid: v.fid || null, ja: tJa(x), en: x.T.displayName, crest: tLogo(x) });
+    teamFavBtn(x);
+    showNote(on ? 'お気に入りに入れました（ホームに出ます）' : 'お気に入りから外しました');
+  });
+}
+function tJa(x) { return x.v.fd ? x.v.fd.ja : ja(x.T.displayName); }
+function tLogo(x) { return (x.v.fd && x.v.fd.crest) || logoOf(x.T); }
+function statOf(a, name) {
+  var cs = a.statistics && a.statistics.splits && a.statistics.splits.categories || [];
+  for (var i = 0; i < cs.length; i++) for (var j = 0; j < cs[i].stats.length; j++) if (cs[i].stats[j].name === name) return Number(cs[i].stats[j].value) || 0;
+  return 0;
+}
+var POS = { G: 'GK', D: 'DF', M: 'MF', F: 'FW' };
+var INJ = { 'Out': '欠場', 'Questionable': '出場は微妙', 'Doubtful': '出場は微妙', 'Day-To-Day': '様子見', 'Suspension': '出場停止', 'Suspended': '出場停止', 'Injured Reserve': '長期離脱' };
+
+function renderTeam(x) {
+  var v = x.v, T = x.T, R = x.R, nm = tJa(x), logo = tLogo(x);
+  document.getElementById('dtitle').textContent = nm;
+  var h = '<div class="hero">' + (logo ? '<img src="' + esc(logo) + '" alt="" onerror="this.style.display=\'none\'">' : '') +
+    '<div><div class="nm">' + esc(nm) + '</div><div class="sub">' + esc(T.displayName) + '</div></div></div>';
+
+  
+  var rows = v.fid ? standRows(v.fid) : [];
+  var lgRow = rows.filter(function (s) { return s.comp.code !== 'CL'; })[0] || rows[0];
+  var rec = {};
+  var ce = standEntries(x.cur).filter(function (e) { return String(e.team.id) === String(v.eid); })[0];
+  ((ce && ce.stats) || []).forEach(function (s) { rec[s.name] = s.value; });
+  var g;
+  if (lgRow) g = { name: lgRow.comp.full, pos: lgRow.r.pos, n: lgRow.n, pts: lgRow.r.pts, p: lgRow.r.p, w: lgRow.r.w, d: lgRow.r.d, l: lgRow.r.l, gf: lgRow.r.gf, ga: lgRow.r.ga };
+  else if (rec.gamesPlayed != null) g = { name: CUP_JA[v.lg] || '', pos: rec.rank, n: null, pts: rec.points, p: rec.gamesPlayed, w: rec.wins, d: rec.ties, l: rec.losses, gf: rec.pointsFor, ga: rec.pointsAgainst };
+  h += '<h2>今シーズン' + (g && g.name ? '（' + esc(g.name) + '）' : '') + '</h2>';
+  if (g) {
+    h += '<div class="grid">' +
+      '<div><b>' + (g.pos || '-') + '<small>位</small></b><span>順位' + (g.n ? '（' + g.n + 'チーム中）' : '') + '</span></div>' +
+      '<div><b>' + g.pts + '</b><span>勝点</span></div>' +
+      '<div><b>' + g.w + '-' + g.d + '-' + g.l + '</b><span>勝-分-敗（' + g.p + '試合）</span></div>' +
+      '<div><b>' + g.gf + '-' + g.ga + '</b><span>得点-失点</span></div></div>';
+  } else h += '<div class="empty">成績はまだありません。</div>';
+  var f5 = x.res.slice(0, 5);
+  if (f5.length) h += '<p class="note"><b>直近5試合</b>（左が新しい・全大会）</p><div class="form">' + f5.map(function (m) {
+    return '<span class="fm ' + m.r + '">' + RJ[m.r] + '</span>';
+  }).join('') + '</div>';
+
+  
+  var ath = (R.athletes || []).slice();
+  var top = function (name) { return ath.filter(function (a) { return statOf(a, name) > 0; }).sort(function (a, b) { return statOf(b, name) - statOf(a, name); }).slice(0, 3); };
+  var tg = top('totalGoals'), ta = top('goalAssists');
+  var lead = function (list, name, unit, label) {
+    if (!list.length) return '<div class="ld"><div class="lh">' + label + '</div><div class="pl">まだいません</div></div>';
+    return '<div class="ld"><div class="lh">' + label + '</div>' + list.map(function (a, i) {
+      return '<div class="pl go' + (i === 0 ? ' top' : '') + '" onclick="openPlayer(\'' + esc(a.id) + '\')"><b>' + esc(ja(a.displayName)) + '</b><span class="r">' + statOf(a, name) + unit + '</span></div>';
+    }).join('') + '</div>';
+  };
+  h += '<h2>チームの得点王・アシスト王</h2><div class="leaders">' + lead(tg, 'totalGoals', '点', '得点') + lead(ta, 'goalAssists', '', 'アシスト') + '</div>';
+  h += '<p class="note">' + esc(CUP_JA[v.lg] || '') + 'の試合だけの数字です。</p>';
+
+  
+  var comps = {}, order = [];
+  x.res.concat(x.fix).forEach(function (m) {
+    var k = m.lg.slug || m.lg.name;
+    if (!comps[k]) { comps[k] = { lg: m.lg, w: 0, d: 0, l: 0, next: null, last: null }; order.push(k); }
+    var c = comps[k];
+    if (m.done) { c[m.r]++; if (!c.last || m.date > c.last.date) c.last = m; }
+    else if (!c.next || m.date < c.next.date) c.next = m;
+  });
+  h += '<h2>出ている大会</h2><div class="cards">';
+  order.forEach(function (k) {
+    var c = comps[k], st = '', sr = rows.filter(function (s) { return ESPN_LG[s.comp.code] === c.lg.slug; })[0];
+    if (sr) st = '<span class="big">' + sr.r.pos + '位</span>（勝点' + sr.r.pts + '）';
+    else if (c.next && c.lg.isTournament) st = '<span class="tag in">勝ち残り</span>';
+    else if (c.last && c.last.r === 'l' && c.lg.isTournament && !/^uefa\.|^fifa\./.test(c.lg.slug || '')) st = '<span class="tag">敗退</span>';
+    h += '<div class="crd' + (sr ? ' go" onclick="closeDetail();setLg(\'' + sr.comp.code + '\')' : '') + '"><div class="ct">' + esc(cupName(c.lg)) + '</div><div>' + st + '</div>' +
+      '<div class="cs">' + c.w + '勝 ' + c.d + '分 ' + c.l + '敗' + (c.next ? '　次：' + dayLabel(c.next.date) : '') + '</div></div>';
+  });
+  if (!order.length) h += '<div class="empty">今シーズンの試合が見つかりません。</div>';
+  h += '</div>';
+
+  
+  var pv = x.prev && x.prev.children && x.prev.children[0] && x.prev.children[0].standings;
+  var pall = standEntries(x.prev);
+  var pe = pall.filter(function (e) { return String(e.team.id) === String(v.eid); })[0];
+  if (pe) {
+    var ps = {}; pe.stats.forEach(function (s) { ps[s.name] = s.displayValue; });
+    h += '<h2>昨シーズン</h2><div class="crd"><div class="ct">' + esc(String((pv || {}).seasonDisplayName || '').replace(/^(\d{4}-\d{2}).*$/, '$1') + ' ' + (CUP_JA[v.lg] || '')) + '</div>' +
+      '<div><span class="big">' + esc(ps.rank) + '位</span>' + (x.prev.children && x.prev.children.length === 1 ? '（' + pall.length + 'チーム中）' : '') + '</div>' +
+      '<div class="cs">勝点' + esc(ps.points) + '　' + esc(ps.wins) + '勝 ' + esc(ps.ties) + '分 ' + esc(ps.losses) + '敗　得点' + esc(ps.pointsFor) + '・失点' + esc(ps.pointsAgainst) + '</div></div>';
+  }
+
+  
+  var mrow = function (m) {
+    var sc = m.done ? m.a + ' - ' + m.b + (m.so ? '<small>PK ' + esc(m.so) + '</small>' : '') : hm(m.date);
+    return '<div class="trow go" onclick="openDetail(\'nat\',\'' + esc(m.lg.slug) + '\',\'' + esc(m.id) + '\')">' +
+      '<div class="d">' + dayLabel(m.date) + '<small>' + esc(cupName(m.lg)) + '</small></div>' +
+      '<div class="o">' + (m.home ? 'ホーム' : 'アウェー') + '<b>' + esc(teamNameJa(m.op)) + '</b></div>' +
+      '<div class="s">' + (m.r ? '<span class="fm ' + m.r + '">' + RJ[m.r] + '</span>' : '') + '<b>' + sc + '</b></div></div>';
+  };
+  if (x.fix.length) h += '<h2>次の試合（日本時間）</h2>' + x.fix.slice(0, 3).map(mrow).join('');
+  if (x.res.length) {
+    h += '<h2>今シーズンの結果</h2>' + x.res.slice(0, 8).map(mrow).join('');
+    if (x.res.length > 8) h += '<details><summary>もっと見る（あと' + (x.res.length - 8) + '試合）</summary>' + x.res.slice(8).map(mrow).join('') + '</details>';
+  }
+
+  
+  var inj = ath.filter(function (a) { return a.injuries && a.injuries.length; });
+  if (inj.length) h += '<h2>ケガ・欠場中</h2>' + inj.map(function (a) {
+    var i = a.injuries[0];
+    return '<div class="pl go" onclick="openPlayer(\'' + esc(a.id) + '\')"><span class="k r">' + esc(INJ[i.status] || i.status || '欠場') + '</span><b>' + esc(ja(a.displayName)) + '</b></div>';
+  }).join('');
+
+  
+  h += '<h2>選手一覧</h2><p class="note">選手を押すと、その選手のページが開きます。</p><div class="team">';
+  ['G', 'D', 'M', 'F'].forEach(function (p) {
+    var ps = ath.filter(function (a) { return a.position && a.position.abbreviation === p; });
+    ps.sort(function (a, b) { return (Number(a.jersey) || 99) - (Number(b.jersey) || 99); });
+    if (!ps.length) return;
+    h += '<div class="ln">' + LINE[POS[p]] + '</div>' + ps.map(function (a) {
+      var ap = statOf(a, 'appearances'), gl = statOf(a, 'totalGoals');
+      return '<div class="pl go" onclick="openPlayer(\'' + esc(a.id) + '\')"><span class="no">' + esc(a.jersey || '') + '</span><b>' + esc(ja(a.displayName)) + '</b>' +
+        '<span class="r">' + (ap ? ap + '試合' : '') + (gl ? ' ' + gl + '点' : '') + '</span></div>';
+    }).join('');
+  });
+  h += '</div><p class="note">選手名は英語を自動翻訳しています。データ：ESPN</p>';
+  return h;
+}
+
+ 
+
+var SLBL = { 'APP': '出場', 'STRT': '先発', 'SUB': '途中出場', 'G': '得点', 'A': 'アシスト', 'SHOT': 'シュート', 'SOG': '枠内シュート', 'YC': '警告', 'RC': '退場',
+  'FC': 'ファウル', 'FA': '受けたファウル', 'OFF': 'オフサイド', 'SV': 'セーブ', 'GA': '失点', 'CS': '無失点', 'SHF': '受けたシュート' };
+var STRANS = { 'Loan': 'レンタル移籍', 'Undisclosed': '移籍', 'Free': 'フリー移籍', 'Free Transfer': 'フリー移籍', 'Loan Return': 'レンタルから復帰', 'End of Loan': 'レンタルから復帰' };
+var CORE = 'https://sports.core.api.espn.com/v2/sports/soccer/';
+var WEB = 'https://site.web.api.espn.com/apis/common/v3/sports/soccer/athletes/';
+
+function seasonYear() { var d = new Date(); return d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1; }
+function yLabel(y) { return y + '-' + String(Number(y) + 1).slice(2); }
+
+function statRows(S) {
+  var cat = S && S.categories && S.categories[0];
+  if (!cat) return [];
+  var labels = cat.labels || cat.names || [];
+  return (cat.statistics || []).map(function (r) {
+    var v = {}; labels.forEach(function (l, i) { v[l] = r.stats[i]; });
+    var y = r.season && r.season.year != null ? r.season.year : r.season;
+    return { y: Number(y), tid: String(r.teamId || ''), lg: r.leagueSlug || '', v: v };
+  });
+}
+
+function loadPlayer(v, put, live) {
+  return Promise.all([
+    espnAbs(WEB + v.id, 60),
+    espnAbs(WEB + v.id + '/stats', 60).catch(function () { return null; }),
+    espnAbs(CORE + 'athletes/' + v.id + '/transactions?lang=en&region=us', 720).catch(function () { return null; })
+  ]).then(function (r) {
+    var A = r[0].athlete || {}, S = r[1], TR = (r[2] && r[2].items) || [];
+    var teams = {}, leagues = {}, curT = '', curL = '';
+    ((S && S.filters) || []).forEach(function (f) {
+      (f.options || []).forEach(function (o) { (f.name === 'team' ? teams : leagues)[o.value] = o.displayValue; });
+      if (f.name === 'team') curT = String(f.value); else if (f.name === 'league') curL = f.value;
+    });
+    var isNat = function (name) { return !!COUNTRY_JA[name] || name === A.citizenship || /\bU-?\d{2}\b|Olympic/i.test(name || ''); };
+    
+    var jobs = [];
+    Object.keys(teams).forEach(function (t) { if (t !== curT && !isNat(teams[t])) jobs.push(espnAbs(WEB + v.id + '/stats?team=' + t, 720).catch(function () { return null; })); });
+    Object.keys(leagues).forEach(function (l) { if (l !== curL) jobs.push(espnAbs(WEB + v.id + '/stats?league=' + l, 60).then(function (d) { return { cupOnly: true, d: d }; }).catch(function () { return null; })); });
+    var idOf = function (ref) { var m = /\/teams\/(\d+)/.exec(ref || ''); return m ? m[1] : ''; };
+    var refOf = {};
+    TR.forEach(function (t) { [t.from, t.to].forEach(function (x) { if (x && x.$ref) refOf[idOf(x.$ref)] = x.$ref.replace(/^http:/, 'https:'); }); });
+    Object.keys(refOf).filter(function (id) { return !teams[id]; }).slice(0, 6).forEach(function (id) {
+      jobs.push(espnAbs(refOf[id], 1440).then(function (t) { teams[id] = t.displayName || t.name; return null; }).catch(function () { return null; }));
+    });
+    return Promise.all(jobs.slice(0, 16)).then(function (more) {
+      var hist = statRows(S), cups = [];
+      more.forEach(function (m) {
+        if (!m) return;
+        if (m.cupOnly) statRows(m.d).forEach(function (row) { if (row.y === seasonYear() && row.tid === curT) cups.push(row); });
+        else statRows(m).forEach(function (row) { hist.push(row); });
+      });
+      var x = { v: v, A: A, TR: TR, teams: teams, leagues: leagues, curT: curT, curL: curL, hist: hist, cups: cups, idOf: idOf };
+      var names = [A.displayName, A.citizenship];
+      Object.keys(teams).forEach(function (k) { names.push(teams[k]); });
+      Object.keys(leagues).forEach(function (k) { if (!CUP_JA[k]) names.push(leagues[k]); });
+      var show = function () { if (live()) { put(renderPlayer(x)); plFavBtn(x); } };
+      show();
+      translate(names, show);
+    });
+  });
+}
+function plFavBtn(x) {
+  var A = x.A, f = favs();
+  setFavBtn(favPlIdx(f, x.v.id) >= 0, function () {
+    var on = toggleFavPlayer({ id: x.v.id, ja: ja(A.displayName), en: A.displayName, team: A.team ? teamNameJa(A.team) : '', crest: A.team ? logoOf(A.team) : '' });
+    plFavBtn(x);
+    showNote(on ? 'お気に入りに入れました（ホームに出ます）' : 'お気に入りから外しました');
+  });
+}
+function clubJa(name) { var f = fdTeamFor(name); return f ? f.ja : ja(name); }
+function lgJa(x, slug) { return slugJa(slug, x.leagues[slug]); }
+
+function renderPlayer(x) {
+  var A = x.A, nm = ja(A.displayName), Y = seasonYear();
+  document.getElementById('dtitle').textContent = nm;
+  var pos = A.position ? (POS[(A.position.abbreviation || '').charAt(0)] || '') : '';
+  var h = '<div class="hero">' + (A.team ? '<img src="' + esc(logoOf(A.team)) + '" alt="" onerror="this.style.display=\'none\'">' : '') +
+    '<div><div class="nm">' + esc(nm) + '</div><div class="sub">' + esc(A.displayName) + '</div>' +
+    '<div class="sub"><b>' + [pos, A.jersey ? '背番号' + A.jersey : '', A.age ? A.age + '歳' : '', A.citizenship ? ja(A.citizenship) : ''].filter(Boolean).map(esc).join('・') + '</b></div></div></div>';
+  if (A.team) h += '<div class="crd go" onclick="openTeamEspn(\'' + esc(x.curL || 'eng.1') + '\',\'' + esc(A.team.id) + '\')"><div class="ct">いまの所属</div><div><span class="big">' + esc(teamNameJa(A.team)) + '</span>　チームのページ ▶</div></div>';
+
+  
+  var cur = x.hist.filter(function (r) { return r.y === Y && r.tid === x.curT && r.lg === x.curL; })[0];
+  var sum = {};
+  ((A.statsSummary && A.statsSummary.statistics) || []).forEach(function (s) { sum[s.name] = s.displayValue; });
+  h += '<h2>今シーズン（' + esc(lgJa(x, x.curL)) + '）</h2>';
+  if (cur) {
+    var gk = pos === 'GK';
+    var ss = sum['starts-subIns'] || '', st = ss.replace(/\s*\((\d+)\)/, ''), sb = (/\((\d+)\)/.exec(ss) || [0, ''])[1];
+    var cells = [[st || cur.v.STRT || '-', '先発' + (sb !== '' ? '（途中' + sb + '）' : '')]];
+    if (gk) cells.push([cur.v.GA != null ? cur.v.GA : '-', '失点'], [cur.v.SV != null ? cur.v.SV : (cur.v.CS != null ? cur.v.CS : '-'), cur.v.SV != null ? 'セーブ' : '無失点']);
+    else cells.push([cur.v.G != null ? cur.v.G : '-', '得点'], [cur.v.A != null ? cur.v.A : '-', 'アシスト']);
+    h += '<div class="grid">' + cells.map(function (c) { return '<div><b>' + esc(c[0]) + '</b><span>' + esc(c[1]) + '</span></div>'; }).join('') + '</div>';
+    var small = ['SHOT', 'SOG', 'YC', 'RC'].filter(function (l) { return cur.v[l] != null; });
+    if (small.length) h += '<p class="note">' + small.map(function (l) { return esc(SLBL[l]) + ' <b>' + esc(cur.v[l]) + '</b>'; }).join('　') + '</p>';
+  } else h += '<div class="empty">今シーズンのリーグ戦の記録はまだありません。</div>';
+  if (x.cups.length) {
+    h += '<p class="note"><b>ほかの大会（今シーズン）</b></p><table><tr><th>大会</th><th>先発</th><th>得点</th><th>アシスト</th></tr>' + x.cups.map(function (r) {
+      return '<tr><td class="l">' + esc(lgJa(x, r.lg)) + '</td><td>' + esc(r.v.STRT != null ? r.v.STRT : '-') + '</td><td class="pts">' + esc(r.v.G != null ? r.v.G : '-') + '</td><td>' + esc(r.v.A != null ? r.v.A : '-') + '</td></tr>';
+    }).join('') + '</table>';
+  }
+
+  
+  var by = {}, ord = [];
+  x.hist.forEach(function (r) {
+    if (!by[r.tid]) { by[r.tid] = { tid: r.tid, a: r.y, b: r.y, s: 0, g: 0 }; ord.push(r.tid); }
+    var c = by[r.tid];
+    c.a = Math.min(c.a, r.y); c.b = Math.max(c.b, r.y);
+    c.s += Number(r.v.STRT) || 0; c.g += Number(r.v.G) || 0;
+  });
+  ord.sort(function (p, q) { return by[q].b - by[p].b || by[q].a - by[p].a; });
+  h += '<h2>これまでの所属クラブ</h2>';
+  if (ord.length) {
+    h += '<div class="team">' + ord.map(function (k) {
+      var c = by[k], nmc = x.teams[k] ? clubJa(x.teams[k]) : '?';
+      return '<div class="pl"><span class="r">' + (c.a === c.b ? yLabel(c.a) : yLabel(c.a) + '〜' + yLabel(c.b)) + '</span><b>' + esc(nmc) + '</b>' + (k === x.curT ? ' <span class="k in">いま</span>' : '') +
+        '<div class="ast">リーグ戦 先発' + c.s + '・' + c.g + '得点</div></div>';
+    }).join('') + '</div>';
+  } else h += '<div class="empty">記録が見つかりません。</div>';
+  var TR = x.TR.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  if (TR.length) {
+    h += '<details><summary>移籍の記録（' + TR.length + '件）</summary><div class="tl">' + TR.map(function (t) {
+      var fr = x.teams[x.idOf(t.from && t.from.$ref)], to = x.teams[x.idOf(t.to && t.to.$ref)];
+      var ty = t.amount > 0 ? '移籍（' + esc(t.displayAmount) + '）' : esc(STRANS[t.type] || STRANS[t.displayAmount] || t.type || '移籍');
+      var d = new Date(t.date);
+      return '<div><span class="mn">' + d.getFullYear() + '年' + (d.getMonth() + 1) + '月</span><span class="tx">' + esc(fr ? clubJa(fr) : '?') + ' → <b>' + esc(to ? clubJa(to) : '?') + '</b><br><span class="ast">' + ty + '</span></span></div>';
+    }).join('') + '</div></details>';
+  }
+
+  
+  var rows = x.hist.slice().sort(function (p, q) { return q.y - p.y; });
+  if (rows.length) {
+    h += '<h2>シーズンごとの成績（リーグ戦）</h2><div class="scroll"><table><tr><th>シーズン</th><th>クラブ</th><th>先発</th><th>' + (pos === 'GK' ? '失点' : '得点') + '</th><th>' + (pos === 'GK' ? 'セーブ' : 'アシスト') + '</th></tr>' +
+      rows.map(function (r) {
+        var a = pos === 'GK' ? r.v.GA : r.v.G, b = pos === 'GK' ? r.v.SV : r.v.A;
+        return '<tr><td>' + esc(yLabel(r.y)) + '</td><td class="l">' + esc(x.teams[r.tid] ? clubJa(x.teams[r.tid]) : '?') + '<br><span class="ast">' + esc(lgJa(x, r.lg)) + '</span></td><td>' + esc(r.v.STRT != null ? r.v.STRT : '-') +
+          '</td><td class="pts">' + esc(a != null ? a : '-') + '</td><td>' + esc(b != null ? b : '-') + '</td></tr>';
+      }).join('') + '</table></div>';
+  }
+  h += '<p class="note">名前は英語を自動翻訳しています。ESPN に記録がある分だけ出しています。データ：ESPN</p>';
+  return h;
+}
+
+ 
+
+function allMatches() {
+  var out = (D.matches || []).slice();
+  Object.keys(D.later || {}).forEach(function (c) { (D.later[c] || []).forEach(function (m) { if (!out.some(function (x) { return x.id === m.id; })) out.push(m); }); });
+  return out;
+}
+function posOf(fid, comp) {
+  var p = null;
+  (D.standings && D.standings[comp] || []).forEach(function (g) { g.table.forEach(function (r) { if (r.team.id === fid) p = r.pos; }); });
+  return p;
+}
+function withNote(m, note) { var c = {}; for (var k in m) c[k] = m[k]; c.note = note; return c; }
+
+function renderHome() {
+  var F = favs(), ms = allMatches(), now = Date.now(), h = '';
+  var fids = F.teams.map(function (t) { return t.fid; }).filter(Boolean);
+  var isFavM = function (m) { return fids.indexOf(m.home.id) >= 0 || fids.indexOf(m.away.id) >= 0; };
+
+  h += '<h2>お気に入り</h2>';
+  if (!F.teams.length && !F.players.length) {
+    h += '<div class="empty"><b>まだありません。</b><br>試合や順位表の<b>チーム名・エンブレム</b>を押すとチームのページが開きます。そこや選手のページの「☆ お気に入り」を押すと、ここに出ます。</div>';
+  } else {
+    h += '<div class="favs">';
+    F.teams.forEach(function (t, i) {
+      var line = [];
+      if (t.fid) {
+        var dom = domesticComp(t.fid), p = dom ? posOf(t.fid, dom) : null;
+        if (p) line.push(LG_NAME[dom] + ' ' + p + '位');
+        var nx = ms.filter(function (m) { return (m.home.id === t.fid || m.away.id === t.fid) && ['SCHEDULED', 'TIMED'].indexOf(m.status) >= 0 && new Date(m.utc).getTime() > now; })
+          .sort(function (a, b) { return a.utc < b.utc ? -1 : 1; })[0];
+        if (nx) line.push('次 ' + dayLabel(nx.utc).replace(/（.）/, '') + ' 対 ' + (nx.home.id === t.fid ? nx.away.ja : nx.home.ja));
+      }
+      h += '<div class="fav go" onclick="openFavTeam(' + i + ')">' + (t.crest ? '<img src="' + esc(t.crest) + '" alt="" onerror="this.style.display=\'none\'">' : '') +
+        '<div><b>' + esc(t.ja) + '</b><small>' + esc(line.join('　') || 'チームのページ ▶') + '</small></div></div>';
+    });
+    F.players.forEach(function (p, i) {
+      h += '<div class="fav go" onclick="openPlayer(\'' + esc(p.id) + '\')">' + (p.crest ? '<img src="' + esc(p.crest) + '" alt="" onerror="this.style.display=\'none\'">' : '') +
+        '<div><b>' + esc(p.ja) + '</b><small id="fp' + esc(p.id) + '">' + esc(p.team || '') + '</small></div></div>';
+    });
+    h += '</div>';
+    var fp = ms.filter(function (m) { return isFavM(m) && ['FINISHED', 'IN_PLAY', 'PAUSED'].indexOf(m.status) >= 0; }).sort(function (a, b) { return a.utc < b.utc ? 1 : -1; }).slice(0, 6);
+    var fn = ms.filter(function (m) { return isFavM(m) && ['SCHEDULED', 'TIMED', 'POSTPONED'].indexOf(m.status) >= 0 && new Date(m.utc).getTime() > now - 3 * 3600000; }).sort(function (a, b) { return a.utc < b.utc ? -1 : 1; }).slice(0, 6);
+    if (fp.length) h += '<h2>お気に入りチームの結果</h2>' + groupByDay(fp, matchRowC, true);
+    if (fn.length) h += '<h2>お気に入りチームの次の試合</h2>' + groupByDay(fn, matchRowC, false);
+  }
+
+  
+  var live = ms.filter(function (m) { return m.status === 'IN_PLAY' || m.status === 'PAUSED'; });
+  if (live.length) h += '<h2>いま試合中</h2>' + live.map(matchRowC).join('');
+
+  
+  var rank = function (m) {
+    var a = posOf(m.home.id, m.comp), b = posOf(m.away.id, m.comp);
+    if (!a || !b) return null;
+    return { s: a + b + Math.abs(a - b) * 0.3, a: a, b: b };
+  };
+  var pick = function (list, n) {
+    return list.map(function (m) { return { m: m, r: rank(m) }; }).filter(function (x) { return x.r && x.r.a <= 8 && x.r.b <= 8; })
+      .sort(function (x, y) { return x.r.s - y.r.s; }).slice(0, n)
+      .map(function (x) { return withNote(x.m, x.r.a + '位 対 ' + x.r.b + '位'); });
+  };
+  var up = ms.filter(function (m) { var t = new Date(m.utc).getTime(); return ['SCHEDULED', 'TIMED'].indexOf(m.status) >= 0 && t > now && t < now + 5 * 86400000; });
+  var dn = ms.filter(function (m) { return m.status === 'FINISHED' && new Date(m.utc).getTime() > now - 4 * 86400000; });
+  var pu = pick(up, 4), pd = pick(dn, 4);
+  h += '<h2>注目の試合（これから）</h2>' + (pu.length ? pu.sort(function (a, b) { return a.utc < b.utc ? -1 : 1; }).map(matchRowC).join('') : '<div class="empty">この5日間に注目カードはありません。</div>');
+  if (pd.length) h += '<h2>注目の結果</h2>' + pd.map(matchRowC).join('');
+  h += '<p class="note">注目＝順位表で8位以内どうしの試合（上位どうしほど先に出ます）。</p>';
+
+  
+  var keys = F.teams.map(function (t) { return t.ja; }).concat(F.players.map(function (p) { return p.ja; })).filter(function (k) { return k && k.length >= 2; });
+  if (keys.length) {
+    var short = function (k) { return k.split('・').pop(); };
+    var nw = (D.news || []).filter(function (n) { var s = n.title + ' ' + (n.desc || ''); return keys.some(function (k) { return s.indexOf(k) >= 0 || (k.indexOf('・') > 0 && short(k).length >= 3 && s.indexOf(short(k)) >= 0); }); }).slice(0, 6);
+    if (nw.length) h += '<h2>お気に入りのニュース</h2>' + nw.map(newsRow).join('');
+  }
+  setTimeout(fillFavPlayers, 0);
+  return h;
+}
+function matchRowC(m) { return matchRow(m, true); }
+function openFavTeam(i) {
+  var t = favs().teams[i];
+  if (t) pushView({ k: 'team', lg: t.lg, eid: t.eid, fid: t.fid, fd: t.fid ? fdTeams()[t.fid] : null, en: t.en });
+}
+function fillFavPlayers() {
+  favs().players.forEach(function (p) {
+    espnAbs(WEB + p.id, 60).then(function (d) {
+      var el = document.getElementById('fp' + p.id), A = d.athlete || {};
+      if (!el) return;
+      var st = {};
+      ((A.statsSummary && A.statsSummary.statistics) || []).forEach(function (s) { st[s.name] = s.displayValue; });
+      var bits = [];
+      if (st.totalGoals != null) bits.push(st.totalGoals + '得点');
+      if (st.goalAssists != null) bits.push(st.goalAssists + 'アシスト');
+      if (st['starts-subIns']) bits.push(st['starts-subIns'].replace(/\s*\((\d+)\)/, '') + '先発');
+      el.textContent = (p.team ? p.team + '　' : '') + (bits.length ? '今季 ' + bits.join('・') : '');
+    }).catch(function () { });
+  });
+}
+
+ 
+
+var SHOWPAST = {};
+function pastList(code) {
+  var P = D.past && D.past[code], T = D.pteams || {};
+  if (!P) return [];
+  var tm = function (id) { var t = T[id] || {}; return { id: id, ja: t.ja || '?', en: t.en || '', full: t.full || '', crest: t.crest || '' }; };
+  return P.list.map(function (x) {
+    return { id: x[0], comp: code, utc: x[1], matchday: x[2] || null, stage: x[3] || '', status: 'FINISHED', home: tm(x[4]), away: tm(x[5]), sh: x[6], sa: x[7], ph: x[8], pa: x[9], duration: x[10] || 'REGULAR' };
+  });
+}
+function togglePast(code) { SHOWPAST[code] = !SHOWPAST[code]; render(); }
+function pastHtml(code, shown) {
+  var list = pastList(code).filter(function (m) { return shown.indexOf(m.id) < 0; }).sort(function (a, b) { return a.utc < b.utc ? 1 : -1; });
+  if (!list.length) return '';
+  var h = '<div class="morebox"><button class="btn" onclick="togglePast(\'' + code + '\')">' + (SHOWPAST[code] ? '▲ 今シーズンのそれより前の結果をとじる' : '▼ 今シーズンのそれより前の結果（' + list.length + '試合）') + '</button></div>';
+  if (!SHOWPAST[code]) return h;
+  var cur = null;
+  list.forEach(function (m) {
+    var k = m.matchday && (!m.stage || m.stage === 'REGULAR_SEASON' || m.stage === 'LEAGUE_STAGE') ? '第' + m.matchday + '節' : (STAGE[m.stage] || m.stage || '') + ' ' + dayLabel(m.utc);
+    if (k !== cur) { h += '<h3>' + esc(k) + '</h3>'; cur = k; }
+    h += matchRow(m);
+  });
+  return h;
+}
+function findMatch(id) {
+  var m = (D.matches || []).filter(function (x) { return String(x.id) === String(id); })[0];
+  if (m) return m;
+  var hit = null;
+  Object.keys(D.past || {}).forEach(function (c) { if (!hit) hit = pastList(c).filter(function (x) { return String(x.id) === String(id); })[0]; });
+  return hit;
 }
 
  
