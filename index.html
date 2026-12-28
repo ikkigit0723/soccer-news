@@ -958,12 +958,41 @@ function fdTeams() {
   FDT = { d: D, m: m };
   return m;
 }
-function teamScore(a, fd) { return Math.max(nameScore(a, fd.en), fd.full ? nameScore(a, fd.full) : 0); }
+
+var GENERIC = ['united', 'city', 'real', 'sporting', 'athletic', 'atletico', 'olympique', 'olympic', 'racing', 'stade', 'inter', 'internacional', 'dynamo', 'dinamo',
+  'red', 'star', 'rovers', 'wanderers', 'town', 'county', 'borussia', 'saint', 'deportivo', 'club', 'football', 'futbol', 'futebol', 'fc', 'cf', 'sc', 'ac', 'as',
+  'sv', 'vfb', 'vfl', 'tsg', 'rcd', 'ssc', 'paris', 'young', 'boys', 'royal', 'nacional', 'national', 'west', 'north', 'south', 'east', 'new', 'san', 'santa', 'los', 'las'];
+
+var TEAM_ALIAS = [[/^barcelona$/i, 'barca'], [/paris saint.germain/i, 'psg'], [/^internazionale$/i, 'inter'], [/^hamburg sv$/i, 'hsv'],
+  [/^fc cologne$/i, 'koln'], [/borussia m.nchengladbach/i, 'gladbach'], [/^athletic club$/i, 'athletic'], [/atl.tico madrid/i, 'atleti'], [/^como$/i, 'como 1907'], [/^angers$/i, 'angers sco'], [/bayern munich/i, 'bayern'],
+  [/^wolverhampton wanderers$/i, 'wolves'], [/^tottenham hotspur$/i, 'tottenham'], [/^manchester united$/i, 'man united'], [/^manchester city$/i, 'man city']];
+function strictScore(a, b) {
+  var aa = String(a || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (/\b(ii|iii|b|u-?\d{2}|women|reserves|youth)$/i.test(aa.trim())) return 0; 
+  TEAM_ALIAS.forEach(function (x) { if (x[0].test(aa)) aa = x[1]; });
+  var bb = String(b || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]/g, '');
+  var A = words(aa), B = words(b).concat(words(bb)), s = 0, g = 0, extra = 0;
+  var flat = function (s) { return words(s).join(' '); };
+  if (flat(aa) && flat(aa) === flat(b)) return 10; 
+  var same = function (w, x) { return w === x; };
+  
+  var need = words(b).filter(function (x) { return GENERIC.indexOf(x) < 0 && !/^\d+$/.test(x) && x.length >= 4; });
+  if (!need.length) need = words(b).filter(function (x) { return GENERIC.indexOf(x) < 0 && !/^\d+$/.test(x); });
+  if (!need.length || !need.every(function (x) { return A.some(function (w) { return same(w, x); }); })) return 0;
+  A.forEach(function (w) {
+    var gen = GENERIC.indexOf(w) >= 0;
+    if (B.some(function (x) { return same(w, x); })) { if (gen) g += 0.5; else s += 2; }
+    else if (!gen) extra++;
+  });
+  if (extra > 1 || A.some(function (w) { return ['jets', 'cercle', 'hertha', 'bromwich', 'fortuna'].indexOf(w) >= 0; })) return 0;
+  return s >= 2 ? s + g - extra * 0.5 : 0;
+}
+function teamScore(a, fd) { return Math.max(strictScore(a, fd.en), fd.full ? strictScore(a, fd.full) : 0); }
 
 function fdTeamFor(en) {
   var m = fdTeams(), best = null, bs = 0;
   Object.keys(m).forEach(function (id) { var s = teamScore(en, m[id]); if (s > bs) { bs = s; best = m[id]; } });
-  return bs >= 2 ? best : null;
+  return bs > 0 ? best : null;
 }
 
 function domesticComp(fid) {
@@ -1000,7 +1029,7 @@ function resolveTeam(v) {
   if (v.eid && !v.fd && !v.named) {
     return espnGet(v.lg + '/teams/' + v.eid + '/roster', 60).then(function (d) { v.named = true; v.en = d.team.displayName; return resolveTeam(v); });
   }
-  if (!v.fd && v.en) v.fd = fdTeamFor(v.en);
+  if (!v.fd && v.en && v.lg !== 'jpn.1' && !jName(v.en)) v.fd = fdTeamFor(v.en);
   if (v.fd && !v.fid) v.fid = v.fd.id;
   var dom = v.fid ? domesticComp(v.fid) : null;
   if (dom) v.lg = ESPN_LG[dom];
@@ -1018,7 +1047,7 @@ function resolveTeam(v) {
         if (t.abbreviation && v.fd.en && t.abbreviation.toLowerCase() === String(v.fd.en).toLowerCase()) s = Math.max(s, 3);
         if (s > bs) { bs = s; best = t; }
       });
-      if (bs < 2) return tryLg(lgs.slice(1));
+      if (bs <= 0) return tryLg(lgs.slice(1));
       v.eid = best.id; v.lg = lgs[0];
       EIDS[v.fid] = best.id;
       try { localStorage.setItem('eids', JSON.stringify(EIDS)); } catch (e) { }
@@ -1537,11 +1566,12 @@ var JTEAM = [['kashima', '鹿島アントラーズ'], ['urawa', '浦和レッズ
   ['imabari', 'FC今治'], ['toyama', 'カターレ富山'], ['kagoshima', '鹿児島ユナイテッドFC'], ['akita', 'ブラウブリッツ秋田']];
 function jName(en) {
   var n = String(en || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  for (var i = 0; i < JTEAM.length; i++) if (n.indexOf(JTEAM[i][0]) >= 0) return JTEAM[i][1];
+  n = ' ' + n.replace(/[^a-z0-9]+/g, ' ') + ' ';
+  for (var i = 0; i < JTEAM.length; i++) if (n.indexOf(' ' + JTEAM[i][0] + ' ') >= 0) return JTEAM[i][1];
   return '';
 }
 
-function clubName(en) { var f = fdTeamFor(en); if (f) return f.ja; return jName(en) || ja(en); }
+function clubName(en) { var j = jName(en); if (j) return j; var f = fdTeamFor(en); if (f) return f.ja; return ja(en); }
 
 var JL = { data: null, at: 0, loading: false };
 function espnMatch(e, lg, comp) {
