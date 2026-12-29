@@ -282,8 +282,8 @@
   .tc { width: 28px; height: 28px; flex: none; display: flex; align-items: center; justify-content: center; }
   .tc img { width: 28px; height: 28px; object-fit: contain; }
   .tc0 { border-radius: 50%; background: #dfe3e8; color: #555; font-weight: 800; font-size: 13px; }
-  .tn { font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tn.q { color: #999; font-weight: 400; font-size: 12px; }
+  .tcn { font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tcn.q { color: #999; font-weight: 400; font-size: 12px; }
   .tar { color: #12b35b; font-weight: 800; font-size: 18px; flex: none; }
   .tsrc { font-size: 11px; color: #999; margin-top: 7px; }
   .trest { display: block; background: #fff; border-radius: 10px; margin: 6px 0; padding: 8px 12px; color: #333; text-decoration: none; font-size: 13px; }
@@ -299,11 +299,11 @@
   .pbox { position: absolute; left: 22%; right: 22%; height: 9%; border: 2px solid rgba(255,255,255,.55); }
   .pbox.top { top: -2px; border-top: 0; } .pbox.bot { bottom: -2px; border-bottom: 0; }
   .pp { position: absolute; transform: translate(-50%, -50%); width: 76px; text-align: center; }
-  .ph { position: relative; width: 40px; height: 40px; margin: 0 auto; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
-  .ph img { position: absolute; inset: 0; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #fff; }
+  .pph { position: relative; width: 40px; height: 40px; margin: 0 auto; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  .pph img { position: absolute; inset: 0; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #fff; }
   .pno { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; color: #14141a; }
-  .away .ph { background: #1f2a44; } .away .pno { color: #fff; }
-  .ph i { position: absolute; font-style: normal; font-size: 10px; line-height: 1; }
+  .away .pph { background: #1f2a44; } .away .pno { color: #fff; }
+  .pph i { position: absolute; font-style: normal; font-size: 10px; line-height: 1; }
   .pg { right: -8px; bottom: -3px; background: #fff; border-radius: 8px; padding: 1px 2px; }
   .pa { left: -8px; bottom: -3px; background: #fff; border-radius: 8px; padding: 1px 2px; }
   .pyc, .prc { right: -3px; top: -3px; width: 8px; height: 11px; border-radius: 2px; background: #f5c518; }
@@ -1034,7 +1034,7 @@ function pitchHtml(x, hn, an) {
     if (p.rc) ic += '<i class="prc"></i>'; else if (p.yc) ic += '<i class="pyc"></i>';
     if (p.outMin) ic += '<i class="pout">↓' + esc(String(p.outMin).replace(/'/g, '')) + '</i>';
     return '<div class="pp ' + side + (p.id ? ' go" onclick="openPlayer(\'' + esc(p.id) + '\')' : '') + '" style="left:' + left + '%;top:' + top + '%">' +
-      '<div class="ph"><span class="pno">' + esc(p.j) + '</span>' + (p.id ? '<img src="https://a.espncdn.com/i/headshots/soccer/players/full/' + esc(p.id) + '.png" alt="" onerror="this.remove()">' : '') + ic + '</div>' +
+      '<div class="pph"><span class="pno">' + esc(p.j) + '</span>' + (p.id ? '<img src="https://a.espncdn.com/i/headshots/soccer/players/full/' + esc(p.id) + '.png" alt="" onerror="this.remove()">' : '') + ic + '</div>' +
       '<div class="pn">' + esc(sh) + '</div></div>';
   };
   var half = function (rows, side) {
@@ -2083,8 +2083,8 @@ function trCrest(name) {
   return c ? '<span class="tc">' + c + '</span>' : '<span class="tc tc0">' + esc(String(name || '?').replace(/^(R|A|マンチェスター)・/, '').charAt(0)) + '</span>';
 }
 function trClub(name, side) {
-  if (!name) return '<div class="tclub"><span class="tc tc0">?</span><span class="tn q">' + (side === 'from' ? '前のクラブ不明' : '行き先不明') + '</span></div>';
-  return '<div class="tclub">' + trCrest(name) + '<span class="tn">' + esc(name) + '</span></div>';
+  if (!name) return '<div class="tclub"><span class="tc tc0">?</span><span class="tcn q">' + (side === 'from' ? '前のクラブ不明' : '行き先不明') + '</span></div>';
+  return '<div class="tclub">' + trCrest(name) + '<span class="tcn">' + esc(name) + '</span></div>';
 }
 function renderTransfers(list) {
   var seen = {}, cards = [], rest = [];
