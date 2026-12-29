@@ -288,6 +288,41 @@
   .tsrc { font-size: 11px; color: #999; margin-top: 7px; }
   .trest { display: block; background: #fff; border-radius: 10px; margin: 6px 0; padding: 8px 12px; color: #333; text-decoration: none; font-size: 13px; }
   .trest span { display: block; font-size: 11px; color: #999; margin-top: 3px; }
+  .plab { display: flex; align-items: center; gap: 8px; padding: 8px 4px; }
+  .plab img { width: 24px; height: 24px; object-fit: contain; }
+  .plab b { font-size: 15px; flex: 1; }
+  .plab span { background: #e8f7ee; color: #0e8a46; font-weight: 700; font-size: 12px; border-radius: 10px; padding: 2px 8px; }
+  .pitch { position: relative; height: 700px; border-radius: 12px; overflow: hidden;
+    background: repeating-linear-gradient(180deg, #3fae6a 0 70px, #39a462 70px 140px); }
+  .pline.mid { position: absolute; left: 0; right: 0; top: 50%; border-top: 2px solid rgba(255,255,255,.55); }
+  .pcirc { position: absolute; left: 50%; top: 50%; width: 90px; height: 90px; margin: -45px 0 0 -45px; border: 2px solid rgba(255,255,255,.55); border-radius: 50%; }
+  .pbox { position: absolute; left: 22%; right: 22%; height: 9%; border: 2px solid rgba(255,255,255,.55); }
+  .pbox.top { top: -2px; border-top: 0; } .pbox.bot { bottom: -2px; border-bottom: 0; }
+  .pp { position: absolute; transform: translate(-50%, -50%); width: 76px; text-align: center; }
+  .ph { position: relative; width: 40px; height: 40px; margin: 0 auto; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  .ph img { position: absolute; inset: 0; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #fff; }
+  .pno { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; color: #14141a; }
+  .away .ph { background: #1f2a44; } .away .pno { color: #fff; }
+  .ph i { position: absolute; font-style: normal; font-size: 10px; line-height: 1; }
+  .pg { right: -8px; bottom: -3px; background: #fff; border-radius: 8px; padding: 1px 2px; }
+  .pyc, .prc { right: -3px; top: -3px; width: 8px; height: 11px; border-radius: 2px; background: #f5c518; }
+  .prc { background: #e53935; }
+  .pout { left: -10px; top: -5px; background: #fff; color: #e53935; font-weight: 800; border-radius: 8px; padding: 1px 3px; }
+  .pn { margin-top: 3px; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pn small { font-weight: 400; opacity: .85; }
+  .sc small.auto { color: #12b35b; font-weight: 700; }
+  .hero2 { background: linear-gradient(135deg, #5b3cc4, #8e44ad); color: #fff; border-radius: 14px; padding: 12px 12px 10px; margin: 8px 0; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+  .hcomp { font-size: 12px; opacity: .85; text-align: center; }
+  .hrow { display: flex; align-items: center; margin-top: 6px; }
+  .hside { flex: 1; min-width: 0; text-align: center; }
+  .hside img { width: 52px; height: 52px; object-fit: contain; background: #fff; border-radius: 50%; padding: 5px; }
+  .hside b { display: block; margin-top: 5px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hmid { width: 110px; text-align: center; }
+  .hsc { font-size: 32px; font-weight: 800; letter-spacing: 1px; }
+  .hsc.tm { font-size: 26px; }
+  .hfin { display: block; font-size: 12px; opacity: .9; margin-top: 2px; }
+  .hleft { display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700; background: rgba(255,255,255,.22); border-radius: 10px; padding: 1px 8px; }
+  .hmore { text-align: center; font-size: 12px; margin-top: 8px; opacity: .9; }
 </style>
 </head>
 <body>
@@ -363,8 +398,57 @@ function load() {
       .withFailureHandler(function (e) { showLoadError(e.message); })
       .getData();
   } else if (window.SAMPLE) { D = window.SAMPLE; render(); }
-  else { fetchDataJson().then(function (d) { D = d; render(); }).catch(function (e) { showLoadError(e.message); }); }
+  else { fetchDataJson().then(function (d) { D = d; render(); liveTick(); }).catch(function (e) { showLoadError(e.message); }); }
+  if (GAS) setTimeout(liveTick, 5000);
 }
+
+ 
+var LIVE_ESPN = {};   
+function liveTick() {
+  if (!D || !D.matches || document.hidden) return;
+  var now = Date.now();
+  var cand = allMatches().filter(function (m) {
+    var t = new Date(m.utc).getTime();
+    return ESPN_LG[m.comp] && m.status !== 'FINISHED' && t < now + 5 * 60000 && t > now - 3 * 3600000;
+  });
+  if (!cand.length) return;
+  var comps = {};
+  cand.forEach(function (m) { comps[m.comp] = 1; });
+  Promise.all(Object.keys(comps).map(function (c) {
+    return espnGet(ESPN_LG[c] + '/scoreboard', 0.5).then(function (d) { return [c, d]; }).catch(function () { return [c, null]; });
+  })).then(function (res) {
+    var changed = false;
+    res.forEach(function (cd) {
+      if (!cd[1]) return;
+      cand.filter(function (m) { return m.comp === cd[0]; }).forEach(function (m) {
+        var best = null, bs = 0;
+        (cd[1].events || []).forEach(function (e) {
+          var cs = e.competitions[0].competitors;
+          var h = cs.filter(function (c) { return c.homeAway === 'home'; })[0], a = cs.filter(function (c) { return c.homeAway === 'away'; })[0];
+          var s = nameScore(m.home.en, h.team.displayName) + nameScore(m.away.en, a.team.displayName);
+          if (Math.abs(new Date(e.date).getTime() - new Date(m.utc).getTime()) < 3 * 3600000) s += 1; else s = 0;
+          if (s > bs) { bs = s; best = e; }
+        });
+        if (!best || bs < 3) return;
+        var c0 = best.competitions[0], ty = c0.status.type;
+        var h = c0.competitors.filter(function (c) { return c.homeAway === 'home'; })[0], a = c0.competitors.filter(function (c) { return c.homeAway === 'away'; })[0];
+        var st = ty.completed ? 'FINISHED' : ty.state === 'in' ? (/HALFTIME/.test(ty.name) ? 'PAUSED' : 'IN_PLAY') : m.status;
+        var v = { status: st, sh: ty.state === 'pre' ? m.sh : Number(h.score), sa: ty.state === 'pre' ? m.sa : Number(a.score), clock: ty.state === 'in' ? (c0.status.displayClock || '') : '' };
+        var o = LIVE_ESPN[m.id];
+        if (!o || o.status !== v.status || o.sh !== v.sh || o.sa !== v.sa || o.clock !== v.clock) { LIVE_ESPN[m.id] = v; changed = true; }
+      });
+    });
+    if (changed && (TAB === 'HOME' || (TAB === 'LG' && LG !== 'J1'))) render();
+  });
+}
+function applyLive() {
+  allMatches().forEach(function (m) {
+    var v = LIVE_ESPN[m.id];
+    if (v) { m.status = v.status; m.sh = v.sh; m.sa = v.sa; m.clock = v.clock; }
+  });
+}
+setInterval(liveTick, 60000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) liveTick(); });
 
 function refresh() {
   var b = document.getElementById('btnRefresh');
@@ -391,6 +475,7 @@ function setLg(c) { LG = c; TAB = 'LG'; localStorage.setItem('lg', c); localStor
 function setNewsTab(t) { NEWSTAB = t; localStorage.setItem('newstab', t); render(); }
 
 function render() {
+  if (D && D.matches) applyLive();
   document.getElementById('updated').textContent = D.updatedAt ? '最終更新 ' + dayLabel(D.updatedAt) + ' ' + hm(D.updatedAt) : 'まだ更新されていません';
   var tabs = [['HOME', '⌂', 'ホーム'], ['LG', '▦', 'リーグ'], ['NAT', '◎', '代表戦'], ['NEWS', '≡', 'ニュース']];
   document.getElementById('tabs').innerHTML = tabs.map(function (t) {
@@ -461,7 +546,7 @@ function matchRow(m, withComp) {
   } else score = '<span style="font-size:15px">' + hm(m.utc) + '</span>';
 
   var meta = [];
-  if (live) meta.push('<span class="tag live">試合中' + (m.status === 'PAUSED' ? '（ハーフタイム）' : '') + '</span>');
+  if (live) meta.push('<span class="tag live">試合中' + (m.status === 'PAUSED' ? '（ハーフタイム）' : m.clock ? ' ' + esc(m.clock) : '') + '</span>');
   if (m.status === 'POSTPONED') meta.push('<span class="tag post">延期</span>');
   if (hasScore) meta.push('<span>' + hm(m.utc) + ' キックオフ</span>');
   if (withComp && LG_NAME[m.comp]) meta.unshift('<span class="tag trb">' + LG_NAME[m.comp] + '</span>');
@@ -741,7 +826,22 @@ function loadMatch(v, put, live) {
   return ref.then(function (r) { return espnGet(r.lg + '/summary?event=' + r.id, 1).then(function (d) { return [r, d]; }); }).then(function (rd) {
     var x = buildDetail(rd[1], m);
     x.lg = rd[0].lg;
-    var show = function () { if (live()) put(renderDetail(x)); };
+    var box = document.getElementById('detail');
+    var show = function () { if (!live()) return; var sc = box.scrollTop; put(renderDetail(x)); box.scrollTop = sc; };
+    
+    var tick = function () {
+      if (!live() || x.state !== 'in') return;
+      if (document.hidden) { setTimeout(tick, 60000); return; }
+      espnGet(rd[0].lg + '/summary?event=' + rd[0].id, 0.5).then(function (d) {
+        if (!live()) return;
+        x = buildDetail(d, m); x.lg = rd[0].lg;
+        var nn = [];
+        x.events.forEach(function (e) { nn = nn.concat(e.p); });
+        show(); translate(nn, show);
+        setTimeout(tick, 60000);
+      }).catch(function () { setTimeout(tick, 60000); });
+    };
+    setTimeout(tick, 60000);
     var names = [x.home.en, x.away.en];
     x.events.forEach(function (e) { names = names.concat(e.p); });
     Object.keys(x.sides).forEach(function (sd) { x.sides[sd].players.forEach(function (p) { names.push(p.n); }); });
@@ -786,7 +886,8 @@ function buildDetail(d, m) {
   var sides = {};
   (d.rosters || []).forEach(function (r) {
     sides[r.homeAway] = { formation: r.formation || '', players: (r.roster || []).map(function (p) {
-      return { id: p.athlete.id, n: p.athlete.displayName, j: p.jersey || '', st: !!p.starter, line: p.starter ? lineOf(p.position && p.position.abbreviation) : 'SUB' };
+      return { id: p.athlete.id, n: p.athlete.displayName, j: p.jersey || '', st: !!p.starter, line: p.starter ? lineOf(p.position && p.position.abbreviation) : 'SUB',
+        pos: (p.position && p.position.abbreviation) || '', fp: Number(p.formationPlace) || 0 };
     }) };
   });
   var mark = function (side, name, f) { var t = sides[side]; if (!t) return; var p = t.players.filter(function (x) { return x.n === name; })[0]; if (p) f(p); };
@@ -820,7 +921,8 @@ function renderDetail(x) {
   var tg = function (T) { return T.eid ? ' class="go" onclick="' + (club ? 'openTeamEspn' : 'openNatTeam') + '(\'' + esc(x.lg) + '\',\'' + esc(T.eid) + '\')"' : ''; };
   var h = '<div class="sb"><div' + tg(H) + '>' + img(H.logo) + '<div class="nm">' + esc(hn) + '</div></div>' +
     '<div class="sc">' + esc(H.score) + ' - ' + esc(A.score) + (H.so != null ? '<small>PK ' + esc(H.so) + '-' + esc(A.so) + '</small>' : '') +
-    '<small>' + (x.done ? '試合終了' : x.state === 'in' ? '試合中 ' + esc(x.detail) : esc(x.detail)) + '</small></div>' +
+    '<small>' + (x.done ? '試合終了' : x.state === 'in' ? '試合中 ' + esc(x.detail) : esc(x.detail)) + '</small>' +
+    (x.state === 'in' ? '<small class="auto">● 1分ごとに自動更新</small>' : '') + '</div>' +
     '<div' + tg(A) + '>' + img(A.logo) + '<div class="nm">' + esc(an) + '</div></div></div>';
   h += '<p class="note">' + (club ? 'チーム名・エンブレム' : '国名・国旗') + 'を押すと' + (club ? 'チーム' : '代表チーム') + 'のページ、選手名を押すと選手のページが開きます。</p>';
   h += '<div class="dinfo">' + dayLabel(x.date) + ' ' + hm(x.date) + ' キックオフ（日本時間）' + (x.venue ? '　会場：' + esc(x.venue) : '') + (x.att ? '　観客 ' + Number(x.att).toLocaleString() + '人' : '') + '</div>';
@@ -853,7 +955,7 @@ function renderDetail(x) {
     var s = x.sides[side];
     if (!s) return '';
     var o = '<div class="team"><div class="hd">' + (T.logo ? '<img class="crest" src="' + esc(T.logo) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<span>' + esc(name) + '</span>' + esc(s.formation) + '</div>';
-    ['GK', 'DF', 'MF', 'FW'].forEach(function (ln) {
+    if (!PITCH) ['GK', 'DF', 'MF', 'FW'].forEach(function (ln) {
       var ps = s.players.filter(function (p) { return p.st && p.line === ln; });
       if (ps.length) o += '<div class="ln">' + LINE[ln] + '</div>' + ps.map(plRow).join('');
     });
@@ -863,7 +965,9 @@ function renderDetail(x) {
     if (unused.length) o += '<div class="ln">ベンチ（出場なし）</div>' + unused.map(plRow).join('');
     return o + '</div>';
   };
-  h += '<h2>スタメン・ベンチ</h2>';
+  var PITCH = pitchHtml(x, hn, an);
+  h += '<h2>スタメン</h2>' + (PITCH || '');
+  if (PITCH) h += '<p class="note">選手を押すと選手のページ。⚽＝得点、黄・赤＝警告・退場、↓＝途中で交代（分）。</p><h2>ベンチ</h2>';
   h += (x.sides.home || x.sides.away) ? '<div class="teams">' + team('home', H, hn) + team('away', A, an) + '</div>' : '<div class="empty">この試合のメンバーはまだ出ていません。</div>';
 
   var sh = x.stats.home, sa = x.stats.away;
@@ -880,6 +984,69 @@ function renderDetail(x) {
   h += '<p class="note">選手名は英語を自動翻訳しているため、表記が報道と違うことがあります。データ：ESPN</p>';
   h += '<p style="text-align:center;margin-top:16px"><button class="close" onclick="closeDetail()">✕ 閉じる</button></p>';
   return h;
+}
+
+ 
+function posDepth(a) {
+  var b = String(a || '').toUpperCase().replace(/-[LR]$/, '');
+  if (b === 'G' || b === 'GK') return 0;
+  if (/^(CD|CB|SW|D)$/.test(b)) return 1;
+  if (/^(LB|RB)$/.test(b)) return 1.1;
+  if (/WB$/.test(b)) return 1.8;
+  if (/^(DM|CDM)$/.test(b)) return 2;
+  if (/^(AM|CAM|LAM|RAM)$/.test(b)) return 3.5;
+  if (/^(LW|RW|LF|RF)$/.test(b)) return 4.6;
+  if (/^(CF|SS)$/.test(b)) return 4.9;
+  if (/^(F|ST|S)$/.test(b)) return 5.2;
+  return 2.6;
+}
+function posLat(a) {
+  var u = String(a || '').toUpperCase();
+  if (/-L$/.test(u)) return -1;
+  if (/-R$/.test(u)) return 1;
+  if (/^L(B|M|W|WB|F|AM)$/.test(u)) return -2;
+  if (/^R(B|M|W|WB|F|AM)$/.test(u)) return 2;
+  return 0;
+}
+
+function pitchRows(s) {
+  var st = s.players.filter(function (p) { return p.st; });
+  var f = String(s.formation || '').split('-').map(Number);
+  if (st.length !== 11 || !f.length || f.some(isNaN) || f.reduce(function (a, b) { return a + b; }, 0) !== 10) return null;
+  var gk = st.filter(function (p) { return posDepth(p.pos) === 0; });
+  if (gk.length !== 1) return null;
+  var out = st.filter(function (p) { return p !== gk[0]; }).sort(function (a, b) { return posDepth(a.pos) - posDepth(b.pos) || a.fp - b.fp; });
+  var rows = [[gk[0]]], k = 0;
+  f.forEach(function (n) { rows.push(out.slice(k, k + n).sort(function (a, b) { return posLat(a.pos) - posLat(b.pos); })); k += n; });
+  return rows;
+}
+function pitchHtml(x, hn, an) {
+  var H = x.sides.home && pitchRows(x.sides.home), A = x.sides.away && pitchRows(x.sides.away);
+  if (!H || !A) return '';
+  var tile = function (p, left, top, side) {
+    var nm = ja(p.n), sh = /[一-龥ぁ-ん]/.test(nm) ? nm : nm.split(/[・\s]/).pop();
+    var ic = '';
+    var g = (p.g || []).length;
+    if (g) ic += '<i class="pg">⚽' + (g > 1 ? g : '') + '</i>';
+    if (p.rc) ic += '<i class="prc"></i>'; else if (p.yc) ic += '<i class="pyc"></i>';
+    if (p.outMin) ic += '<i class="pout">↓' + esc(String(p.outMin).replace(/'/g, '')) + '</i>';
+    return '<div class="pp ' + side + (p.id ? ' go" onclick="openPlayer(\'' + esc(p.id) + '\')' : '') + '" style="left:' + left + '%;top:' + top + '%">' +
+      '<div class="ph"><span class="pno">' + esc(p.j) + '</span>' + (p.id ? '<img src="https://a.espncdn.com/i/headshots/soccer/players/full/' + esc(p.id) + '.png" alt="" onerror="this.remove()">' : '') + ic + '</div>' +
+      '<div class="pn">' + esc(sh) + '</div></div>';
+  };
+  var half = function (rows, side) {
+    var n = rows.length, o = '';
+    rows.forEach(function (row, i) {
+      var top = side === 'home' ? 5 + i * (40 / (n - 1)) : 95 - i * (40 / (n - 1));
+      var r = side === 'home' ? row.slice().reverse() : row;   
+      r.forEach(function (p, j) { o += tile(p, (j + 1) / (r.length + 1) * 100, top, side); });
+    });
+    return o;
+  };
+  var lab = function (T, name, f) { return '<div class="plab">' + (T.logo ? '<img src="' + esc(T.logo) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<b>' + esc(name) + '</b><span>' + esc(f) + '</span></div>'; };
+  return lab(x.home, hn, x.sides.home.formation) +
+    '<div class="pitch"><div class="pline mid"></div><div class="pcirc"></div><div class="pbox top"></div><div class="pbox bot"></div>' +
+    half(H, 'home') + half(A, 'away') + '</div>' + lab(x.away, an, x.sides.away.formation);
 }
 
 function plRow(p) {
@@ -1590,6 +1757,19 @@ function renderHome() {
   var fids = F.teams.map(function (t) { return t.fid; }).filter(Boolean);
   var isFavM = function (m) { return fids.indexOf(m.home.id) >= 0 || fids.indexOf(m.away.id) >= 0; };
 
+  
+  var heroes = [];
+  F.teams.forEach(function (t) {
+    if (!t.fid) return;
+    var mine = ms.filter(function (m) { return m.home.id === t.fid || m.away.id === t.fid; });
+    var lv = mine.filter(function (m) { return m.status === 'IN_PLAY' || m.status === 'PAUSED'; })[0];
+    var rc = mine.filter(function (m) { return m.status === 'FINISHED' && new Date(m.utc).getTime() > now - 24 * 3600000; }).sort(function (a, b) { return a.utc < b.utc ? 1 : -1; })[0];
+    var nx = mine.filter(function (m) { return ['SCHEDULED', 'TIMED'].indexOf(m.status) >= 0 && new Date(m.utc).getTime() > now - 3 * 3600000; }).sort(function (a, b) { return a.utc < b.utc ? -1 : 1; })[0];
+    var m = lv || rc || nx;
+    if (m && !heroes.some(function (x) { return x.id === m.id; })) heroes.push(m);
+  });
+  if (heroes.length) h += '<h2>お気に入りチームの試合</h2>' + heroes.slice(0, 4).map(heroCard).join('');
+
   h += '<h2>お気に入り</h2>';
   if (!F.teams.length && !F.players.length) {
     h += '<div class="empty"><b>まだありません。</b><br>試合や順位表の<b>チーム名・エンブレム</b>を押すとチームのページが開きます。そこや選手のページの「☆ お気に入り」を押すと、ここに出ます。</div>';
@@ -1651,6 +1831,23 @@ function renderHome() {
   return h;
 }
 function matchRowC(m) { return matchRow(m, true); }
+function heroCard(m) {
+  var fin = m.status === 'FINISHED', lv = m.status === 'IN_PLAY' || m.status === 'PAUSED';
+  var t = new Date(m.utc).getTime(), d = Math.floor((t - Date.now()) / 86400000);
+  var mid, sub;
+  if (fin || lv) {
+    mid = '<div class="hsc">' + esc(m.sh) + ' - ' + esc(m.sa) + '</div>';
+    sub = lv ? '<span class="tag live">試合中' + (m.status === 'PAUSED' ? '（ハーフタイム）' : m.clock ? ' ' + esc(m.clock) : '') + '</span>' : '<span class="hfin">試合終了</span>';
+  } else {
+    mid = '<div class="hsc tm">' + hm(m.utc) + '</div>';
+    sub = '<span class="hfin">' + dayLabel(m.utc) + '</span><span class="hleft">' + (d >= 1 ? 'あと' + d + '日' : t > Date.now() ? '今日' : '') + '</span>';
+  }
+  var side = function (T) { return '<div class="hside">' + (T.crest ? '<img src="' + esc(T.crest) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<b>' + esc(T.ja) + '</b></div>'; };
+  var click = (fin || lv) && ESPN_LG[m.comp] ? ' go" onclick="openDetail(\'lg\',\'' + esc(m.id) + '\')' : '';
+  return '<div class="hero2' + click + '"><div class="hcomp">' + esc(LG_NAME[m.comp] || '') + (m.matchday ? '・第' + m.matchday + '節' : '') + '</div>' +
+    '<div class="hrow">' + side(m.home) + '<div class="hmid">' + mid + sub + '</div>' + side(m.away) + '</div>' +
+    ((fin || lv) && ESPN_LG[m.comp] ? '<div class="hmore">詳しく・スタメン ▶</div>' : '') + '</div>';
+}
 function openFavTeam(i) {
   var t = favs().teams[i];
   if (t) pushView({ k: 'team', lg: t.lg, eid: t.eid, fid: t.fid, fd: t.fid ? fdTeams()[t.fid] : null, en: t.en });
