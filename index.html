@@ -272,6 +272,22 @@
   .sq img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; object-position: top; background: #eef0f4; flex: none; }
   .sq b { flex: 1; min-width: 0; }
   .sq .r { font-size: 12px; color: #6b7280; white-space: nowrap; }
+  .tcard { display: block; background: #fff; border-radius: 12px; margin: 8px 0; padding: 11px 12px 9px; color: #14141a; text-decoration: none; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .twho { display: flex; align-items: center; gap: 8px; }
+  .twho b { font-size: 17px; font-weight: 800; }
+  .tty { font-size: 11px; font-weight: 700; color: #fff; background: #12b35b; border-radius: 10px; padding: 2px 8px; white-space: nowrap; }
+  .tty.loan { background: #f39c12; }
+  .tmove { display: flex; align-items: center; gap: 6px; margin-top: 9px; }
+  .tclub { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; background: #f6f7f9; border-radius: 10px; padding: 7px 8px; }
+  .tc { width: 28px; height: 28px; flex: none; display: flex; align-items: center; justify-content: center; }
+  .tc img { width: 28px; height: 28px; object-fit: contain; }
+  .tc0 { border-radius: 50%; background: #dfe3e8; color: #555; font-weight: 800; font-size: 13px; }
+  .tn { font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tn.q { color: #999; font-weight: 400; font-size: 12px; }
+  .tar { color: #12b35b; font-weight: 800; font-size: 18px; flex: none; }
+  .tsrc { font-size: 11px; color: #999; margin-top: 7px; }
+  .trest { display: block; background: #fff; border-radius: 10px; margin: 6px 0; padding: 8px 12px; color: #333; text-decoration: none; font-size: 13px; }
+  .trest span { display: block; font-size: 11px; color: #999; margin-top: 3px; }
 </style>
 </head>
 <body>
@@ -1826,9 +1842,50 @@ function renderNews() {
     return '<button class="' + (t[0] === NEWSTAB ? 'on' : '') + '" onclick="setNewsTab(\'' + t[0] + '\')">' + t[1] + '（' + n + '）</button>';
   }).join('') + '</div>';
   var list = (D.news || []).filter(function (x) { return x.tags.indexOf(NEWSTAB) >= 0; }).slice(0, 80);
-  if (NEWSTAB === 'transfer') h += '<p class="note">「完全移籍」「加入決定」「正式発表」など、決まったものだけを集めています（うわさ話は外しています）。英語の記事は日本語に自動翻訳しています。</p>';
+  if (NEWSTAB === 'transfer') return h + renderTransfers(list);
   if (NEWSTAB === 'japanese') h += '<p class="note">選手は、スプレッドシートの「日本人選手」シートで足したり消したりできます。</p>';
   h += list.length ? list.map(newsRow).join('') : '<div class="empty">この4日間のニュースはありません。</div>';
+  return h;
+}
+
+ 
+function trCrest(name) {
+  var c = crestByJa(name);
+  return c ? '<span class="tc">' + c + '</span>' : '<span class="tc tc0">' + esc(String(name || '?').replace(/^(R|A|マンチェスター)・/, '').charAt(0)) + '</span>';
+}
+function trClub(name, side) {
+  if (!name) return '<div class="tclub"><span class="tc tc0">?</span><span class="tn q">' + (side === 'from' ? '前のクラブ不明' : '行き先不明') + '</span></div>';
+  return '<div class="tclub">' + trCrest(name) + '<span class="tn">' + esc(name) + '</span></div>';
+}
+function renderTransfers(list) {
+  var seen = {}, cards = [], rest = [];
+  list.forEach(function (n) {
+    var S = n.sum || {};
+    if (!S.who || !(S.to || S.from)) { rest.push(n); return; }
+    var k = S.who.replace(/[・\s]/g, '');
+    if (seen[k]) {   
+      var o = seen[k];
+      if (!o.to && S.to) o.to = S.to;
+      if (!o.from && S.from) o.from = S.from;
+      if (/のクラブ$/.test(o.to || '') && S.to && !/のクラブ$/.test(S.to)) o.to = S.to;
+      o.n2++;
+      return;
+    }
+    var c = { who: S.who, from: S.from, to: S.to, type: S.type || '移籍', n: n, n2: 1 };
+    seen[k] = c; cards.push(c);
+  });
+  var h = '<p class="note">決まった移籍・ほぼ決まった移籍だけです（うわさ話は外しています）。押すと元の記事が開きます。</p>';
+  if (!cards.length && !rest.length) return h + '<div class="empty">この4日間の移籍ニュースはありません。</div>';
+  h += cards.map(function (c) {
+    var loan = /レンタル/.test(c.type);
+    return '<a class="tcard" href="' + esc(c.n.link) + '">' +
+      '<div class="twho"><b>' + esc(c.who) + '</b><span class="tty' + (loan ? ' loan' : '') + '">' + esc(c.type) + '</span></div>' +
+      '<div class="tmove">' + trClub(c.from, 'from') + '<span class="tar">➜</span>' + trClub(c.to, 'to') + '</div>' +
+      '<div class="tsrc">' + ago(c.n.date) + '・' + esc(c.n.src) + (c.n2 > 1 ? '　ほか' + (c.n2 - 1) + '件' : '') + '</div></a>';
+  }).join('');
+  if (rest.length) h += '<h3>ほかの移籍ニュース</h3>' + rest.map(function (n) {
+    return '<a class="trest" href="' + esc(n.link) + '">' + esc(String(n.title || '').replace(/^(【[^】]*】\s*)+/, '')) + '<span>' + ago(n.date) + '・' + esc(n.src) + '</span></a>';
+  }).join('');
   return h;
 }
 
