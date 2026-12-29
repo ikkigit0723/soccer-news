@@ -1815,7 +1815,13 @@ function toKg(s) {
 
  
 var NB = { transfer: '移籍', injury: 'ケガ・欠場', japanese: '日本人選手', other: '話題' };
+
+var JCREST = { 'FC東京': 3384, 'サンフレッチェ広島': 7114, '柏レイソル': 7476, 'FC町田ゼルビア': 22167, 'ヴィッセル神戸': 7477, '川崎フロンターレ': 7112,
+  '横浜F・マリノス': 7116, '鹿島アントラーズ': 7115, 'ファジアーノ岡山': 22522, '京都サンガF.C.': 21361, 'ガンバ大阪': 7102, 'ジェフユナイテッド千葉': 7111,
+  '浦和レッズ': 3385, '名古屋グランパス': 7108, '清水エスパルス': 7104, '水戸ホーリーホック': 131701, 'セレッソ大阪': 7109, '東京ヴェルディ': 3393,
+  'V・ファーレン長崎': 19001, 'アビスパ福岡': 7107 };
 function crestByJa(n) {
+  if (JCREST[n]) return '<img src="https://a.espncdn.com/i/teamlogos/soccer/500/' + JCREST[n] + '.png" alt="" onerror="this.style.display=\'none\'">';
   var m = fdTeams(), hit = null;
   Object.keys(m).forEach(function (id) { if (!hit && m[id].ja === n && m[id].crest) hit = m[id].crest; });
   return hit ? '<img src="' + esc(hit) + '" alt="" onerror="this.style.display=\'none\'">' : '';
@@ -1834,7 +1840,7 @@ function firstLine(s) { s = String(s || '').replace(/\s+/g, ' ').trim(); var i =
 
  
 
-var LG_NAME = { PL: 'プレミア', PD: 'ラ・リーガ', SA: 'セリエA', BL1: 'ブンデス', FL1: 'リーグ・アン', CL: 'CL' };
+var LG_NAME = { PL: 'プレミア', PD: 'ラ・リーガ', SA: 'セリエA', BL1: 'ブンデス', FL1: 'リーグ・アン', CL: 'CL', J1: 'J1' };
 
 function renderNews() {
   var h = '<div class="subnav">' + NEWS_TABS.map(function (t) {
@@ -1874,7 +1880,7 @@ function renderTransfers(list) {
     var c = { who: S.who, from: S.from, to: S.to, type: S.type || '移籍', n: n, n2: 1 };
     seen[k] = c; cards.push(c);
   });
-  var h = '<p class="note">決まった移籍・ほぼ決まった移籍だけです（うわさ話は外しています）。押すと元の記事が開きます。</p>';
+  var h = '<p class="note">海外とJ1の、決まった移籍・ほぼ決まった移籍だけです（うわさ話は外しています）。押すと元の記事が開きます。</p>';
   if (!cards.length && !rest.length) return h + '<div class="empty">この4日間の移籍ニュースはありません。</div>';
   h += cards.map(function (c) {
     var loan = /レンタル/.test(c.type);
