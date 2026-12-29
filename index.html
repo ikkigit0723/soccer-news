@@ -305,6 +305,7 @@
   .away .ph { background: #1f2a44; } .away .pno { color: #fff; }
   .ph i { position: absolute; font-style: normal; font-size: 10px; line-height: 1; }
   .pg { right: -8px; bottom: -3px; background: #fff; border-radius: 8px; padding: 1px 2px; }
+  .pa { left: -8px; bottom: -3px; background: #fff; border-radius: 8px; padding: 1px 2px; }
   .pyc, .prc { right: -3px; top: -3px; width: 8px; height: 11px; border-radius: 2px; background: #f5c518; }
   .prc { background: #e53935; }
   .pout { left: -10px; top: -5px; background: #fff; color: #e53935; font-weight: 800; border-radius: 8px; padding: 1px 3px; }
@@ -663,7 +664,7 @@ function logoOf(team) { return team ? (team.logo || (team.logos && team.logos[0]
 var NM = {};
 
 try { localStorage.removeItem('names'); NM = JSON.parse(localStorage.getItem('names2') || '{}'); } catch (e) { NM = {}; }
-function ja(n) { return COUNTRY_JA[n] || NM[n] || n; }
+function ja(n) { var v = COUNTRY_JA[n] || NM[n] || n; return typeof v === 'string' ? v.replace(/[。．]+$/, '').replace(/(さん|氏|様)$/, '') : v; }
 function keepNames(got) {
   Object.keys(got || {}).forEach(function (k) { if (typeof got[k] === 'string' && got[k]) NM[k] = got[k]; });
   var keys = Object.keys(NM);
@@ -893,6 +894,7 @@ function buildDetail(d, m) {
   var mark = function (side, name, f) { var t = sides[side]; if (!t) return; var p = t.players.filter(function (x) { return x.n === name; })[0]; if (p) f(p); };
   evs.forEach(function (e) {
     if (e.k === 'goal' || e.k === 'pen') mark(e.side, e.p[0], function (p) { (p.g = p.g || []).push(e.min + (e.k === 'pen' ? '(P)' : '')); });
+    if (e.k === 'goal' && e.p[1]) mark(e.side, e.p[1], function (p) { p.as = (p.as || 0) + 1; });
     if (e.k === 'og') ['home', 'away'].forEach(function (sd) { mark(sd, e.p[0], function (p) { (p.og = p.og || []).push(e.min); }); });
     if (e.k === 'yc') mark(e.side, e.p[0], function (p) { p.yc = e.min; });
     if (e.k === 'rc') mark(e.side, e.p[0], function (p) { p.rc = e.min; });
@@ -967,7 +969,7 @@ function renderDetail(x) {
   };
   var PITCH = pitchHtml(x, hn, an);
   h += '<h2>スタメン</h2>' + (PITCH || '');
-  if (PITCH) h += '<p class="note">選手を押すと選手のページ。⚽＝得点、黄・赤＝警告・退場、↓＝途中で交代（分）。</p><h2>ベンチ</h2>';
+  if (PITCH) h += '<p class="note">選手を押すと選手のページ。👟＝得点、⚽＝アシスト、黄・赤＝警告・退場、↓＝途中で交代（分）。</p><h2>ベンチ</h2>';
   h += (x.sides.home || x.sides.away) ? '<div class="teams">' + team('home', H, hn) + team('away', A, an) + '</div>' : '<div class="empty">この試合のメンバーはまだ出ていません。</div>';
 
   var sh = x.stats.home, sa = x.stats.away;
@@ -1027,7 +1029,8 @@ function pitchHtml(x, hn, an) {
     var nm = ja(p.n), sh = /[一-龥ぁ-ん]/.test(nm) ? nm : nm.split(/[・\s]/).pop();
     var ic = '';
     var g = (p.g || []).length;
-    if (g) ic += '<i class="pg">⚽' + (g > 1 ? g : '') + '</i>';
+    if (g) ic += '<i class="pg">👟' + (g > 1 ? g : '') + '</i>';
+    if (p.as) ic += '<i class="pa">⚽' + (p.as > 1 ? p.as : '') + '</i>';
     if (p.rc) ic += '<i class="prc"></i>'; else if (p.yc) ic += '<i class="pyc"></i>';
     if (p.outMin) ic += '<i class="pout">↓' + esc(String(p.outMin).replace(/'/g, '')) + '</i>';
     return '<div class="pp ' + side + (p.id ? ' go" onclick="openPlayer(\'' + esc(p.id) + '\')' : '') + '" style="left:' + left + '%;top:' + top + '%">' +
@@ -1950,7 +1953,9 @@ function espnMatch(e, lg, comp) {
 function loadJ() {
   JL.loading = true;
   var now = Date.now();
-  Promise.all([espnGet('jpn.1/scoreboard', 30), espnAbs(STAND + 'jpn.1/standings', 60).catch(function () { return null; })]).then(function (r) {
+  Promise.all([espnGet('jpn.1/scoreboard', 30), espnAbs(STAND + 'jpn.1/standings', 60).catch(function () { return null; }),
+    espnGet('jpn.1/statistics', 60).catch(function () { return null; })]).then(function (r) {
+    JSC = r[2];
     var L = r[0].leagues && r[0].leagues[0], days = [];
     ((L && L.calendar) || []).forEach(function (c) {
       var d = typeof c === 'string' ? c : c.startDate;
@@ -1962,9 +1967,9 @@ function loadJ() {
     var jobs = past.concat(fut).map(function (t) { return espnGet('jpn.1/scoreboard?dates=' + etDay(t), 30).catch(function () { return null; }); });
     return Promise.all(jobs).then(function (more) { return { list: [r[0]].concat(more), st: r[1] }; });
   }).then(function (x) {
-    var out = {}, names = [];
+    var out = {}, names = jScorers().map(function (s) { return s.en; });
     x.list.forEach(function (d) { ((d && d.events) || []).forEach(function (e) { var m = espnMatch(e, 'jpn.1', 'J1'); out[m.id] = m; names.push(m.home.en, m.away.en); }); });
-    JL.data = { ms: Object.keys(out).map(function (k) { return out[k]; }), st: x.st };
+    JL.data = { ms: Object.keys(out).map(function (k) { return out[k]; }), st: x.st, sc: jScorers() };
     JL.at = Date.now();
     var fin = function () { JL.loading = false; if (TAB === 'LG' && LG === 'J1') render(); };
     translate(names.filter(function (n) { return !jName(n); }), fin);
@@ -1993,7 +1998,28 @@ function renderJ() {
     });
     h += '</table></div><p class="note">チーム名を押すと、そのチームのページ（選手・成績）が開きます。データ：ESPN</p>';
   }
+  var sc = JL.data.sc || [];
+  if (sc.length) {
+    h += '<h2>得点ランキング</h2><div class="scroll"><table><tr><th>順位</th><th>選手</th><th>チーム</th><th>得点</th><th>アシスト</th><th class="hs">試合</th></tr>';
+    var rank = 0, prev = null;
+    sc.forEach(function (s, i) {
+      if (s.g !== prev) { rank = i + 1; prev = s.g; }
+      h += '<tr><td>' + rank + '</td><td class="l go plink" onclick="openPlayer(\'' + esc(s.id) + '\')">' + esc(ja(s.en)) + '</td><td class="tn go" onclick="openTeamEspn(\'jpn.1\',\'' + esc(s.tid) + '\')">' + crest({ crest: s.logo }) + esc(clubName(s.team)) + '</td><td class="pts">' + s.g + '</td><td>' + s.a + '</td><td class="hs">' + s.m + '</td></tr>';
+    });
+    h += '</table></div><p class="note">選手名を押すと選手のページ、チーム名を押すとチームのページが開きます。データ：ESPN</p>';
+  }
   return h;
+}
+var JSC = null;
+
+function jScorers() {
+  var c = JSC && (JSC.stats || []).filter(function (x) { return x.name === 'goalsLeaders'; })[0];
+  if (!c) return [];
+  return (c.leaders || []).slice(0, 20).map(function (l) {
+    var A = l.athlete || {}, T = A.team || {}, sd = String(l.shortDisplayValue || '');
+    var num = function (re) { var m = re.exec(sd); return m ? Number(m[1]) : 0; };
+    return { id: A.id, en: A.displayName, tid: T.id, team: T.displayName || '', logo: logoOf(T), g: Number(l.value) || num(/G:\s*(\d+)/), a: num(/A:\s*(\d+)/), m: num(/M:\s*(\d+)/) };
+  });
 }
 function sv(e, name) { var s = (e.stats || []).filter(function (x) { return x.name === name; })[0]; return s ? Number(s.value) : 0; }
 
